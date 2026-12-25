@@ -4,20 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Evacuate: moving scene</title>
-<meta name="claude:search" content="Evacuate, a moving ink and watercolor map of a city of light blue blocks escaping a wave on foot, by train, ferry, road and helicopter. Trains snip and drag the lines they cross. Drag a ferry or helicopter to choose where it picks people up. Drag the map to pan, pinch to zoom, pause, or let the camera tour. An animated transit map scene for a game.">
+<title>Evacuate</title>
+<meta name="claude:search" content="Evacuate, a hand-inked city map game. Trains loop on double tracks, cars drive the streets, people walk between light blue blocks. Tap stations to change stops, close streets, place police lines and timed gates, drag ferries and helicopters, then press Evacuate to start the clock. A traffic and crowd flow puzzle.">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#CDBE9F}
 canvas{position:fixed;top:0;touch-action:none;display:block}
-#bar{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px}
-button{min-height:44px;padding:0 16px;border:1.5px solid #17110F;border-radius:9px;background:#EFE4CDEE;color:#17110F;font:16px Georgia,serif;touch-action:manipulation}
+#ui{position:fixed;top:0;bottom:0;pointer-events:none;font-family:Georgia,serif;color:#17110F}
+#ui button{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;min-height:44px;border:1.5px solid #17110F;border-radius:9px;background:#F1E7D2;color:#17110F;font:15px Georgia,serif;cursor:pointer}
+#ui button[aria-pressed=true]{background:#17110F;color:#F6EEDD}
+#ui button:focus-visible{outline:3px solid #2F7FA6;outline-offset:2px}
+#ui [hidden]{display:none!important}
+#top{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between}
+#top button{padding:0 14px}#whole{margin-left:auto}
+#low{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;max-width:440px;margin:0 auto}
+#hint{justify-self:center;max-width:100%;padding:7px 12px;border-radius:9px;background:#F1E7D2;font-size:14px;line-height:1.3;text-align:center;visibility:hidden}
+#hint.on{visibility:visible}#hint:empty{visibility:hidden}
+#ui #evacuate{min-height:52px;width:100%;background:#B4182E;color:#FFF6E6;border-color:#17110F;font-size:22px;font-weight:bold;letter-spacing:.06em}
+#clock{display:flex;gap:8px;align-items:center;min-height:52px}
+#time{flex:1;font-size:32px;font-variant-numeric:tabular-nums;background:#F1E7D2;border:1.5px solid #17110F;border-radius:9px;height:52px;display:grid;place-items:center}
+#ui #clock button{width:62px;height:52px;display:grid;place-items:center;font-size:17px}
+#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#ui #tools button{padding:7px 2px 6px;display:grid;justify-items:center;gap:4px;font-size:13px;line-height:1.1}
+#warn{position:absolute;left:0;right:0;top:32%;padding:20px 16px;background:#B4182E;color:#FFF6E6;text-align:center;font-size:19px;line-height:1.35;visibility:hidden}
+#warn b{display:block;font-size:30px;line-height:1.15;margin-bottom:4px}#warn.on{visibility:visible}
 #err{position:fixed;inset:0;display:none;place-items:center;font:18px Georgia,serif;padding:30px;text-align:center}
 </style>
 </head>
 <body>
 <canvas id="c" role="img" aria-label="A moving ink map of a city evacuating by train, ferry, road and helicopter while a wave rises"></canvas>
-<div id="bar"><button id="view">Tour</button><button id="pause">Pause</button></div>
+<div id="ui">
+<div id="top"><button id="again" hidden>Start over</button><button id="whole" hidden>Whole map</button></div>
+<div id="warn" role="alert"><b>Hurricane warning</b>Leave the city now.</div>
+<div id="low">
+<div id="hint" role="status"></div>
+<button id="evacuate">EVACUATE</button>
+<div id="clock" hidden><div id="time">5:00</div>
+<button data-speed="0" aria-pressed="false" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button>
+<button data-speed="1" aria-pressed="true" aria-label="Play"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M4 2l12 7-12 7z"/></svg></button>
+<button data-speed="2" aria-pressed="false" aria-label="Fast forward"><span style="display:flex;align-items:center;gap:3px"><svg width="18" height="16" viewBox="0 0 20 18" fill="currentColor" aria-hidden="true"><path d="M1 2l9 7-9 7zM10 2l9 7-9 7z"/></svg><span id="ff">2×</span></span></button></div>
+<div id="tools">
+<button data-tool="close" aria-pressed="false"><svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><rect x="1" y="2" width="32" height="8" rx="2" fill="#17110F" stroke="#F6EEDD"/><path d="M6 6h5M15 6h5M24 6h5" stroke="#F6EEDD" stroke-width="3"/></svg>Close road</button>
+<button data-tool="nocars" aria-pressed="false"><svg width="34" height="12" viewBox="0 0 34 12" fill="#2F7FA6" aria-hidden="true"><circle cx="4" cy="6" r="3.4"/><circle cx="13" cy="6" r="3.4"/><circle cx="22" cy="6" r="3.4"/><circle cx="31" cy="6" r="3"/></svg>No cars</button>
+<button data-tool="nowalk" aria-pressed="false"><svg width="34" height="12" viewBox="0 0 34 12" fill="#B8327A" aria-hidden="true"><path d="M1 3h6v6H1zM10 3h6v6h-6zM19 3h6v6h-6zM28 3h5v6h-5z"/></svg>No walkers</button>
+<button data-tool="gate" aria-pressed="false"><svg width="34" height="12" viewBox="0 0 34 12" fill="#C77A12" aria-hidden="true"><circle cx="5" cy="6" r="4.5"/><circle cx="29" cy="6" r="4.5"/><path d="M5 4h24v4H5z"/></svg>Timed gate</button>
+</div></div></div>
 <div id="err">This browser can't draw the scene (WebGL is off).</div>
 <script>
 'use strict';
@@ -47,7 +78,7 @@ function spline(p,closed){
   return out}
 const lines=[],vehicles=[];
 function line(name,ink,w,pts,o={}){
-  const p=spline(pts,o.closed),n=p.length,f=()=>new Float32Array(n);
+  const p=o.raw||spline(pts,o.closed),n=p.length,f=()=>new Float32Array(n);
   const l={name,ink:INK[ink],w,p,n,L:(n-1)*SP,dx:f(),dy:f(),vx:f(),vy:f(),cut:f(),x:f(),y:f(),stops:[],soft:o.soft!==false,closed:!!o.closed,dash:o.dash,road:o.road,fly:o.fly};
   for(let i=0;i<n;i++){l.x[i]=p[i][0];l.y[i]=p[i][1]}
   lines.push(l);return l}
@@ -59,65 +90,67 @@ function pt(l,s){ // position + heading at arc length s
   if(!l.closed){const e=s<0?s:s>m?s-m:0;if(e){const a=Math.atan2(l.y[i+1]-l.y[i],l.x[i+1]-l.x[i]);x+=Math.cos(a)*e;y+=Math.sin(a)*e}}
   return[x,y]}
 
-const LW=2.6;
-const road1=line('road1','road',7,[[30,1000],[24,760],[122,690],[118,560],[118,420],[122,300],[118,180],[134,-20],[138,-160]],{road:1});
-const road2=line('road2','road',7,[[360,1000],[318,740],[312,590],[326,500],[288,400],[292,260],[286,120],[300,-20],[304,-160]],{road:1});
-const red=line('red','red',LW,[[60,1060],[84,870],[112,712],[172,612],[178,500],[160,400],[186,300],[178,150],[204,-20],[214,-230]]);
-const red2=line('red2','red',LW,[[92,1060],[116,870],[142,722],[202,622],[208,505],[192,405],[216,305],[208,150],[234,-20],[244,-230]]);
-const green=line('green','green',LW,[[280,1060],[286,870],[292,730],[262,620],[272,470],[250,350],[270,210],[256,90],[276,-20],[284,-230]]);
-const blue=line('blue','blue',LW,[[-420,800],[-180,760],[-20,712],[46,662],[84,560],[62,430],[84,310],[58,170],[80,60],[66,-20],[60,-230]]);
-const purple=line('purple','purple',LW,[[-420,300],[-180,372],[-20,352],[60,362],[140,338],[230,398],[300,372],[318,250],[312,110],[330,-20],[338,-230]]);
-const teal=line('teal','teal',LW,[[-420,520],[-180,440],[-20,472],[60,482],[150,520],[250,506],[304,446],[338,430]]);
-const orange=line('orange','orange',LW,[[338,640],[270,672],[190,654],[100,630],[30,574],[-20,560],[-180,600],[-420,570]]);
-const lime=line('lime','lime',LW,[[-420,60],[-180,150],[-20,120],[60,112],[140,60],[230,58],[300,84],[410,40],[600,90],[840,20]]);
+const LW=2.4,GAUGE=3.4; // half the distance between a line's two tracks
+const road1=line('road1','road',7,[[30,1000],[24,760],[122,690],[118,560],[118,420],[122,300],[118,180],[134,-20],[138,-160]],{road:1,soft:false});
+const road2=line('road2','road',7,[[360,1000],[318,740],[312,590],[326,500],[288,400],[292,260],[286,120],[300,-20],[304,-160]],{road:1,soft:false});
+/* a rail line is one long loop: out of the city on one track, round a bend off the page, back in on the other */
+function resample(q){const s=[0];for(let i=1;i<q.length;i++)s.push(s[i-1]+hyp(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));const L=s[s.length-1],m=Math.round(L/SP),o=[];let j=0;
+  for(let i=0;i<=m;i++){const d=L*i/m;while(j<s.length-2&&s[j+1]<d)j++;const f=(d-s[j])/(s[j+1]-s[j]||1);o.push([q[j][0]+(q[j+1][0]-q[j][0])*f,q[j][1]+(q[j+1][1]-q[j][1])*f])}return o}
+function loop(name,pts){const C=spline(pts),N=C.map((p,i)=>{const a=C[Math.max(0,i-1)],b=C[Math.min(C.length-1,i+1)],m=hyp(b[0]-a[0],b[1]-a[1]);return[-(b[1]-a[1])/m,(b[0]-a[0])/m]});
+  const side=k=>C.map((p,i)=>[p[0]+N[i][0]*k,p[1]+N[i][1]*k]),out=side(GAUGE),back=side(-GAUGE).reverse();
+  const bend=(i,d)=>{const n=N[i],p=C[i],f=[n[1]*d,-n[0]*d];return[-60,-30,0,30,60].map(a=>{a*=Math.PI/180;return[p[0]-n[0]*d*Math.sin(a)*GAUGE*-1*-1+f[0]*Math.cos(a)*9,p[1]-n[1]*d*Math.sin(a)*GAUGE+f[1]*Math.cos(a)*9]})};
+  const raw=resample([...out,...bend(C.length-1,1),...back,...bend(0,-1),out[0]]),l=line(name,name,LW,null,{raw,closed:1});
+  l.C=C;l.rail=1;l.outL=near(l,...out[out.length-1]);return l}
+const red=loop('red',[[70,900],[100,850],[127,717],[187,617],[193,502],[176,402],[201,302],[193,150],[219,-20],[225,-75]]);
+const green=loop('green',[[288,900],[286,860],[288,730],[262,620],[268,480],[250,360],[262,210],[256,90],[270,-20],[274,-75]]);
+const blue=loop('blue',[[-115,745],[-20,712],[46,662],[84,560],[62,430],[84,310],[58,170],[80,60],[66,-20],[62,-75]]);
+const purple=loop('purple',[[-115,366],[-20,352],[60,362],[140,338],[230,398],[300,372],[322,250],[322,110],[336,-20],[340,-75]]);
+const teal=loop('teal',[[505,416],[410,426],[340,430],[304,446],[250,506],[150,520],[60,482],[-20,472],[-115,455]]);
+const orange=loop('orange',[[505,622],[410,632],[338,640],[270,668],[190,654],[100,630],[30,574],[-20,560],[-115,575]]);
+const lime=loop('lime',[[-115,142],[-20,120],[60,112],[140,60],[230,58],[300,84],[410,40],[505,62]]);
+const rails=lines.filter(l=>l.rail);
 
 /* ---------- vehicles: trains, ferries, helicopters share one engine ---------- */
-const CL=8.4,CW=5.4,CG=1.5,MARGIN=2.3;   // a train car is the size of a road car
+const CL=8.4,CW=5.4,CG=1.5,MARGIN=2.3;   
 function vehicle(l,o){const v=Object.assign({l,kind:'train',n:4,cap:6,pos:0,dir:1,v:0,max:50,dwell:0,at:-1,wait:0,riders:[],cars:[]},o);
   v.len=v.n*(CL+CG)-CG;v.acc=v.kind==='train'?105:40;vehicles.push(v);placeCars(v);return v}
 function placeCars(v){v.cars.length=v.n;
   for(let k=0;k<v.n;k++){const s=v.pos-v.dir*k*(CL+CG),a=pt(v.l,s),b=pt(v.l,s-v.dir*CL);
     const dx=a[0]-b[0],dy=a[1]-b[1],m=hyp(dx,dy)||1;v.cars[k]={x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,ux:dx/m,uy:dy/m}}}
-/* a stop: where the vehicle's nose halts, which way it is heading, who waits, who gets off */
-function stop(l,x,y,dir,o){l.stops.push(Object.assign({l,s:near(l,x,y),dir,x,y,q:0,side:1,board:true,safe:false},o))}
-stop(red,170,560,-0+1,{px:146,py:596,sx:16,sy:13});       stop(red2,205,585,1,{px:236,py:592,sx:15,sy:17});
-stop(red,178,356,1,{px:142,py:384,sx:7,sy:20});
-stop(green,262,545,1,{px:238,py:566,sx:9,sy:22});         stop(blue,80,520,1,{px:48,py:560,sx:13,sy:22});
-stop(purple,312,96,1,{px:342,py:140,sx:10,sy:22});       stop(teal,150,520,1,{px:92,py:530,sx:18,sy:8});
-stop(orange,270,672,1,{px:292,py:696,sx:16,sy:7});stop(orange,60,604,1,{px:92,py:654,sx:20,sy:7});          stop(teal,322,436,1,{board:false,safe:true,px:334,py:470,sx:8,sy:10,toBoat:1});
-stop(lime,200,54,1,{px:186,py:84,sx:18,sy:8});
-stop(red,184,96,1,{board:false,safe:true,px:150,py:84,sx:12,sy:16});stop(red2,214,112,1,{board:false,safe:true,px:240,py:98,sx:9,sy:20});
-stop(green,262,60,1,{board:false,safe:true,px:290,py:60,sx:10,sy:18});stop(blue,64,120,1,{board:false,safe:true,px:92,py:150,sx:10,sy:18});
-stop(purple,60,362,-1,{px:36,py:332,sx:12,sy:9});stop(teal,40,476,-1,{px:18,py:452,sx:9,sy:10});stop(purple,232,398,-1,{px:226,py:430,sx:13,sy:9});stop(lime,150,60,-1,{px:120,py:52,sx:10,sy:7});
-const fromS=(l,x,y)=>near(l,x,y);
-for(const[l,x,y,d,n]of[[red,176,430,1],[red,140,660,1],[red2,214,170,1],[red2,205,520,1],[green,268,560,1],[green,252,330,1],[blue,66,250,-1],[blue,64,150,-1],[purple,60,362,1],[purple,-40,354,1],[teal,40,480,1],[orange,170,650,1],[lime,20,118,1,3],[lime,-60,130,1,3]])
-  vehicle(l,{pos:fromS(l,x,y),dir:d,n:n||4});
+/* a station sits on the outbound track. mode: pick (people get on), drop (people get off), skip (trains run through) */
+const TL=4*(CL+CG)-CG;
+function station(l,x,y,mode,mine){const s=clamp(near({p:l.p,n:Math.round(l.outL/SP)},x,y)+TL/2,TL+4,l.outL-4);const o={l,s,x,y,q:0,rail:true,len:TL,mode,mine:!!mine,dir:1};
+  o.at=(u,h)=>{const i=clamp(Math.round((o.s-u)/SP),1,l.n-2),a=l.p[i-1],b=l.p[i+1],m=hyp(b[0]-a[0],b[1]-a[1]);return[l.p[i][0]-(b[1]-a[1])/m*h,l.p[i][1]+(b[0]-a[0])/m*h]};
+  l.stops.push(o);return o}
+for(const[l,...A]of[[red,[187,612],[190,470],[180,372],[198,200],[212,30]],[green,[266,640],[266,540],[256,420],[254,316],[262,170],[264,30]],[blue,[74,600],[72,480],[72,376],[62,196],[74,40]],
+  [purple,[20,356],[152,338],[216,390],[316,312],[322,170],[330,30]],[teal,[340,430],[230,512],[90,496],[24,476]],[orange,[352,638],[222,660],[160,648],[48,590]],[lime,[24,117],[160,57],[232,59],[350,66]]])
+  A.forEach(([x,y],i)=>station(l,x,y,l===lime?(i<2?'pick':'drop'):y<225?'drop':'pick'));
 /* ferries and helicopters: free to roam, and yours to drag */
 const riverP=spline([[-460,300],[-240,230],[-20,262],[70,250],[150,272],[240,250],[320,262],[372,300],[368,420],[376,540],[362,650],[376,760],[380,1000]]);
 const riverN=riverP.map((p,i)=>{const a=riverP[Math.max(0,i-1)],b=riverP[Math.min(riverP.length-1,i+1)],m=hyp(b[0]-a[0],b[1]-a[1]);return[-(b[1]-a[1])/m,(b[0]-a[0])/m]}); // points to the city bank
 const riverAt=(i,o)=>{i=clamp(Math.round(i),0,riverP.length-1);return[riverP[i][0]+riverN[i][0]*o,riverP[i][1]+riverN[i][1]*o]};
-function toRiver(x,y){let b=1e9,k=0;for(let i=0;i<riverP.length;i++){const p=riverP[i];if(p[0]<8||p[1]>680)continue;const d=hyp(p[0]-x,p[1]-y);if(d<b){b=d;k=i}}const p=riverP[k],n=riverN[k];return[k,clamp((x-p[0])*n[0]+(y-p[1])*n[1],-15,15)]}
+function toRiver(x,y){let b=1e9,k=0;for(let i=0;i<riverP.length;i++){const p=riverP[i];if(p[0]<8||p[1]>690)continue;const d=hyp(p[0]-x,p[1]-y);if(d<b){b=d;k=i}}const p=riverP[k],n=riverN[k];return[k,clamp((x-p[0])*n[0]+(y-p[1])*n[1],-15,15)]}
 const craft=[];
 function addCraft(kind,o){const v=Object.assign({kind,cap:kind==='boat'?24:10,riders:[],x:o.x,y:o.y,ux:0,uy:-1,v:0,st:'back',t:0,path:null,s:0,max:kind==='boat'?34:78,big:1},o);
   v.stop={craft:v,board:true,px:o.px,py:o.py,sx:8,sy:8,q:0};v.safe={px:o.qx,py:o.qy,sx:12,sy:8};v.cars=[{x:v.x,y:v.y,ux:0,uy:-1}];craft.push(v)}
 addCraft('boat',{x:352,y:478,px:340,py:484,qx:356,qy:216});addCraft('boat',{x:356,y:372,px:338,py:374,qx:302,qy:218});
-addCraft('heli',{x:24,y:528,px:22,py:534,qx:36,qy:34});addCraft('heli',{x:226,y:690,px:226,py:688,qx:166,qy:18});
+addCraft('heli',{x:24,y:528,px:22,py:534,qx:36,qy:34});addCraft('heli',{x:226,y:600,px:226,py:606,qx:166,qy:18});
 /* where lines cross */
 for(const l of lines)l.cross=[];
 {const seg=(a,b,c,d)=>{const D=(b[0]-a[0])*(d[1]-c[1])-(b[1]-a[1])*(d[0]-c[0]);if(!D)return-1;const t=((c[0]-a[0])*(d[1]-c[1])-(c[1]-a[1])*(d[0]-c[0]))/D,u=((c[0]-a[0])*(b[1]-a[1])-(c[1]-a[1])*(b[0]-a[0]))/D;return t>=0&&t<1&&u>=0&&u<1?t:-1};
- const rail=lines.filter(l=>!l.road&&!l.fly);
+ const rail=rails;
  rail.forEach((a,k)=>rail.slice(k+1).forEach(b=>{for(let i=0;i<a.n-1;i++)for(let j=0;j<b.n-1;j++){if(Math.abs(a.p[i][0]-b.p[j][0])>9||Math.abs(a.p[i][1]-b.p[j][1])>9)continue;if(seg(a.p[i],a.p[i+1],b.p[j],b.p[j+1])>=0){const x={by:null,want:null};a.cross.push({s:i*SP,x});b.cross.push({s:j*SP,x})}}}));
- for(const v of vehicles)for(const c of v.l.cross||[]){const d=(c.s-v.pos)*v.dir;if(d<7&&d>-v.len-5&&!c.x.by)c.x.by=v}}
+}
+/* the fleet: a fixed number of trains, three to a line, spread round their loops */
+const FLEET=3;
+for(const l of rails)for(let k=0;k<FLEET;k++){let pos=l.L*(k/FLEET)+30;for(let t=0;t<200;t++,pos=(pos+7)%l.L){const on=l.cross.filter(c=>{const d=((pos-c.s)%l.L+l.L)%l.L;return d<TL+6||d>l.L-9});
+    if(on.every(c=>!c.x.by)&&vehicles.every(v=>v.l!==l||Math.min(((v.pos-pos)%l.L+l.L)%l.L,((pos-v.pos)%l.L+l.L)%l.L)>90)){const v=vehicle(l,{pos});on.forEach(c=>c.x.by=v);break}}}
 
 /* ---------- the city: blocks of buildings, with streets left between them ---------- */
 const CX=-80,CY=-70,CWD=550,CHT=870,CR=1.5,cw=CWD*CR|0,ch=CHT*CR|0;
-const side=o=>{const i=clamp(Math.round(o.s/SP),1,o.l.n-2),a=o.l.p[i-1],b=o.l.p[i+1];return Math.sign((b[0]-a[0])*(o.py-o.l.p[i][1])-(b[1]-a[1])*(o.px-o.l.p[i][0]))||1};
-/* a platform runs beside the standing train; ferries and helicopters get a small square */
-for(const l of lines)for(const o of l.stops){o.rail=true;o.len=(l===lime?3:4)*(CL+CG)-CG;o.sd=side(o);
-  o.at=(u,h)=>{const i=clamp(Math.round((o.s-o.dir*u)/SP),1,l.n-2),a=l.p[i-1],b=l.p[i+1],m=hyp(b[0]-a[0],b[1]-a[1]);return[l.p[i][0]-(b[1]-a[1])/m*h*o.sd,l.p[i][1]+(b[0]-a[0])/m*h*o.sd]}}
 const city=(()=>{
   const k=document.createElement('canvas');k.width=cw;k.height=ch;const g=k.getContext('2d',{willReadFrequently:true});g.setTransform(CR,0,0,CR,-CX*CR,-CY*CR);g.lineCap=g.lineJoin='round';
-  const RAIL=10,ROAD=17,ST=8.2,V=34,U=46,nj=Math.ceil(CHT/V)+3,flat=lines;
+  const RAIL=10,ROAD=18,ST=9.6,V=36,U=48,nj=Math.ceil(CHT/V)+3,flat=lines;
   const row=(j,x)=>CY-30+j*V+9*Math.sin(x/78+.6)+3.5*Math.sin(x/33+j*.9),lean=(x,y)=>x+6*Math.sin(y/88)+(y-300)*.05*Math.sin(x/150);
   const at=(j,x,v)=>{const a=row(j,x),b=row(j+1,x),y=a+(b-a)*v;return[lean(x,y),y]};
   /* two rows of buildings back to back in every block */
@@ -130,9 +163,10 @@ const city=(()=>{
   g.globalCompositeOperation='destination-out';
   const st=(P,w)=>{g.lineWidth=w;g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
   st(riverP,56);for(const l of flat)st(l.p,l.road?ROAD:RAIL);
-  for(let j=0;j<=nj;j++){const P=[];for(let x=CX-60;x<CX+CWD+60;x+=6)P.push(at(j,x,0));st(P,j%4===1?ST+3:ST)}
-  for(let j=0;j<nj;j++)for(let x=CX+8;x<CX+CWD;x+=U){const P=[at(j,x,0),at(j,x,.33),at(j,x,.66),at(j,x,1)];if(Math.min(...P.map(q=>off(q[0],q[1])))>14)st(P,ST)}
-  for(const l of lines)for(const o of l.stops){const P=[];for(let u=-14;u<=o.len+14;u+=3)P.push(o.at(u,8.5));st(P,12)}
+  for(let j=0;j<=nj;j++){const P=[];for(let x=CX-60;x<CX+CWD+60;x+=6)P.push(at(j,x,0));st(P,ST)}
+  const verts=[];
+  for(let j=0;j<nj;j++)for(let x=CX+8;x<CX+CWD;x+=U){const P=[at(j,x,0),at(j,x,.33),at(j,x,.66),at(j,x,1)];if(Math.min(...P.map(q=>off(q[0],q[1])))>15){st(P,ST);verts.push([j,x])}}
+  for(const l of lines)for(const o of l.stops){const P=[];for(let u=-14;u<=o.len+14;u+=3)P.push(o.at(u,7));st(P,11)}
   for(const v of craft)for(const o of[v.stop,v.safe]){g.beginPath();g.ellipse(o.px,o.py,o.sx+7,o.sy+6,0,0,TAU);g.fill()}
   const im=g.getImageData(0,0,cw,ch).data,n=cw*ch,solid=new Uint8Array(n);for(let i=0;i<n;i++)solid[i]=im[i*4+3]>127?1:0;
   /* distance transform */
@@ -147,51 +181,153 @@ const city=(()=>{
   const tone=new Uint8Array(n);for(let i=0;i<n;i++)tone[i]=im[i*4+3]?im[i*4]:120;
   /* spread each building's tone past its edge so ragged edges keep their color */
   for(let p=0;p<3;p++)for(let y=1;y<ch-1;y++)for(let x=1;x<cw-1;x++){const i=y*cw+x;if(!solid[i]&&D[i]<2.2){for(const q of[i-1,i+1,i-cw,i+cw])if(D[q]<D[i]){tone[i]=tone[q];break}}}
-  return{D,tone}})();
+  return{D,tone,at,nj,verts}})();
 const sd=(x,y)=>{const u=clamp((x-CX)*CR,0,cw-1.01),v=clamp((y-CY)*CR,0,ch-1.01),i=u|0,j=v|0,f=u-i,g=v-j,D=city.D,k=j*cw+i;return(D[k]*(1-f)+D[k+1]*f)*(1-g)+(D[k+cw]*(1-f)+D[k+cw+1]*f)*g};
-/* walking map: cheap down the middle of a street, dear on tracks and roadway, closed inside buildings and on open water */
+/* walking map: people keep to the pavement; the roadway and tracks cost more, closed inside buildings and on open water */
 const GS=2.5,GX=-24,GY=-56,gw=178,gh=320,gn=gw*gh,cost=new Float32Array(gn);
+const water=new Uint8Array(gn);
 {const k=document.createElement('canvas');k.width=gw;k.height=gh;const g=k.getContext('2d',{willReadFrequently:true});g.setTransform(1/GS,0,0,1/GS,-GX/GS,-GY/GS);
  const st=(P,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
- g.globalCompositeOperation='lighter';for(const l of lines)st(l.p,l.road?8:7,'#f00');g.globalCompositeOperation='source-over';
- const water=document.createElement('canvas');water.width=gw;water.height=gh;const h=water.getContext('2d');h.setTransform(1/GS,0,0,1/GS,-GX/GS,-GY/GS);
+ g.globalCompositeOperation='lighter';for(const l of lines)st(l.p,l.road?9:7,'#f00');g.globalCompositeOperation='source-over';
+ const wk=document.createElement('canvas');wk.width=gw;wk.height=gh;const h=wk.getContext('2d');h.setTransform(1/GS,0,0,1/GS,-GX/GS,-GY/GS);
  const sw=(P,w,o)=>{h.globalCompositeOperation=o;h.lineWidth=w;h.beginPath();P.forEach((p,i)=>i?h.lineTo(p[0],p[1]):h.moveTo(p[0],p[1]));h.stroke()};sw(riverP,50,'source-over');sw(road1.p,17,'destination-out');sw(road2.p,17,'destination-out');
  const wet=h.getImageData(0,0,gw,gh).data;
  const m=g.getImageData(0,0,gw,gh).data;
- for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const c=j*gw+i,x=GX+(i+.5)*GS,y=GY+(j+.5)*GS,d=sd(x,y);cost[c]=d<1.5?0:wet[c*4+3]>90?0:1+1.6*Math.exp(-(d-1.5)/1.1)+(m[c*4]>90?3.2:0)}}
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const c=j*gw+i,x=GX+(i+.5)*GS,y=GY+(j+.5)*GS,d=sd(x,y);water[c]=wet[c*4+3]>90?1:0;cost[c]=d<1.5?0:wet[c*4+3]>90?0:1+(d>3?1.1:0)+(m[c*4]>90?3:0)}}
 const cell=(x,y)=>clamp((y-GY)/GS|0,0,gh-1)*gw+clamp((x-GX)/GS|0,0,gw-1);
-function field(seedCell,mood){const F=new Float32Array(gn).fill(1e9),B=[];const push=(c,f)=>{const b=f|0;(B[b]||(B[b]=[])).push(c)};
+/* wall: cells closed to people. gates cost a little, so people prefer an open street */
+const wall=new Uint8Array(gn),gateCell=new Map();
+function field(seedCell,open){const shut=open?new Uint8Array(gn):wall;const F=new Float32Array(gn).fill(1e9),B=[];const push=(c,f)=>{const b=f|0;(B[b]||(B[b]=[])).push(c)};
   for(let c=0;c<gn;c++)if(cost[c]&&seedCell(GX+(c%gw+.5)*GS,GY+((c/gw|0)+.5)*GS)){F[c]=0;push(c,0)}
   const N=[[1,1],[-1,1],[gw,1],[-gw,1],[gw+1,1.414],[gw-1,1.414],[-gw+1,1.414],[-gw-1,1.414]];
   for(let b=0;b<B.length;b++){const q=B[b];if(!q)continue;for(let h=0;h<q.length;h++){const c=q[h],f=F[c];if((f|0)<b)continue;const i=c%gw,j=c/gw|0;if(i<1||j<1||i>gw-2||j>gh-2)continue;
-    for(const[o,w]of N){const e=c+o;if(!cost[e]||(w>1&&(!cost[c+(o>0?gw:-gw)]||!cost[c+(o>0?o-gw:o+gw)])))continue;const v=f+cost[e]*w*(mood?mood[e]:1);if(v<F[e]-1e-4){F[e]=v;push(e,v)}}}}
+    for(const[o,w]of N){const e=c+o;if(!cost[e]||shut[e])continue;if(w>1){const a=c+(o>0?gw:-gw),b=c+(o>0?o-gw:o+gw);if(!cost[a]||!cost[b]||shut[a]||shut[b])continue}const v=f+(cost[e]+(gateCell.has(e)?3:0))*w;if(v<F[e]-1e-4){F[e]=v;push(e,v)}}}}
   return F}
-const boardStops=[];
-for(const l of lines)for(const o of l.stops)if(o.board)boardStops.push(o);
-const aim=o=>{const q=o.rail?o.at(o.len/2,8.5):[o.px,o.py];o.F=field((x,y)=>hyp(x-q[0],y-q[1])<(o.rail?7:6))};
-boardStops.forEach(aim);for(const v of craft){aim(v.stop);boardStops.push(v.stop)}
-const norths=[0,1,2,3,4,5,6,7].map(k=>{const m=new Float32Array(gn);for(let c=0;c<gn;c++){const x=c%gw,y=c/gw|0;const wx=GX+x*GS,wy=GY+y*GS;m[c]=1.9+1.1*Math.sin(x/(6+k%3)+k*2.1)*Math.cos(y/(15-k)+k*1.3)+.4*Math.sin(y/5+k*2);if(wy>225&&wy<300&&(k%2?wx<200:wx>200))m[c]*=9}return field((x,y)=>y<-46,m)}),north=norths[0];
+const wetAt=(x,y)=>water[cell(x,y)]===1;
+const lane=new Uint8Array(gn);for(const l of[road1,road2])for(const q of l.p)for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)lane[cell(q[0]+i*GS,q[1]+j*GS)]=1;
+const reach=field((x,y)=>y<-46,true);
+const allStops=()=>{const a=[];for(const l of rails)for(const o of l.stops)if(o.mode==='pick')a.push(o);for(const v of craft)a.push(v.stop);return a};
+const aim=o=>{const q=o.rail?o.at(o.len/2,6.5):[o.px,o.py];o.F=field((x,y)=>hyp(x-q[0],y-q[1])<(o.rail?8:6))};
 
 /* ---------- people: they walk the streets, never through a wall ---------- */
 const people=[],doors=[];
-for(let c=0;c<gn;c++){const x=GX+(c%gw+.5)*GS,y=GY+((c/gw|0)+.5)*GS,d=sd(x,y);if(cost[c]&&d>1.4&&d<3.6&&x>4&&x<386&&north[c]<1e8)doors.push([x,y])}
-const south=doors.filter(d=>d[1]>305&&d[1]<712),up=doors.filter(d=>d[1]<215);
-function pickStop(x,y){const c=cell(x,y);let b=null,bs=1e9;for(const o of boardStops){const d=o.F[c]+o.q*2.2+rnd()*45+(o.l===lime?60:0);if(d<bs){bs=d;b=o}}return bs<1e8?b:null}
-function spot(p,o){for(let k=0;k<12;k++){const q=o.rail?o.at(rand(-13,o.len+13),rand(5.6,12.5)):[o.px+clamp(gauss(),-1.5,1.5)*o.sx,o.py+clamp(gauss(),-1.5,1.5)*o.sy];p.tx=q[0];p.ty=q[1];if(sd(p.tx,p.ty)>1.4)return}}
-function home(p){const h=south[rnd()*south.length|0];p.x=h[0];p.y=h[1];p.size=0;p.k=rnd();p.sp=rand(12,17);if(people.length>120&&rnd()<.62){p.st='north';return}p.st='walk';p.stop=pickStop(p.x,p.y);if(!p.stop)return home(p);p.stop.q++;spot(p,p.stop);p.near=0}
-for(let i=0;i<980;i++){const p={k:rnd(),r:rand(.88,1.12),a:rnd()*TAU};home(p);p.size=1;if(p.st==='north'){const h=doors[rnd()*doors.length|0];p.x=h[0];p.y=h[1]}else if(rnd()<.4){p.x=p.tx;p.y=p.ty;p.st='wait'}people.push(p)}
-for(let i=0;i<60;i++){const p={k:rnd(),r:rand(.88,1.12),a:rnd()*TAU,size:1,sp:rand(8,14),st:'north'};[p.x,p.y]=up[rnd()*up.length|0];people.push(p)}
+for(let c=0;c<gn;c++){const x=GX+(c%gw+.5)*GS,y=GY+((c/gw|0)+.5)*GS,d=sd(x,y);if(cost[c]&&d>1.4&&d<3.4&&x>4&&x<386&&y>-30&&y<700&&reach[c]<1e8)doors.push([x,y])}
+const places=[];for(let t=0;places.length<22&&t<4000;t++){const d=doors[rnd()*doors.length|0];if(places.every(p=>hyp(p.x-d[0],p.y-d[1])>52))places.push({x:d[0],y:d[1]})}
+const aimPlace=p=>{p.F=field((x,y)=>hyp(x-p.x,y-p.y)<4)};
+allStops().forEach(aim);places.forEach(aimPlace);
+/* after a road closes, routes are worked out again a few at a time */
+const stale=new Set();const reroute=()=>{for(const o of allStops())stale.add(o);for(const p of places)stale.add(p)};
+function refresh(k){for(const o of stale){stale.delete(o);o.l||o.craft?aim(o):aimPlace(o);if(--k<=0)break}}
+function pickStop(x,y){const c=cell(x,y);let b=null,bs=1e9;for(const o of allStops()){if(!o.F)continue;const d=o.F[c]+o.q*6+rnd()*150;if(d<bs){bs=d;b=o}}return bs<1e8?b:null}
+function spot(p,o){for(let k=0;k<30;k++){const q=o.rail?o.at(rand(-13,o.len+13),rand(3.9,k<15?11:6)):[o.px+clamp(gauss(),-1.5,1.5)*o.sx,o.py+clamp(gauss(),-1.5,1.5)*o.sy];p.tx=q[0];p.ty=q[1];if(sd(p.tx,p.ty)>1.25&&!lane[cell(p.tx,p.ty)])return}}
+function leave(p){if(p.stop&&(p.st==='walk'||p.st==='wait'))p.stop.q--;p.stop=null}
+function toStop(p,o){leave(p);p.stop=o;o.q++;p.st='walk';p.near=0;p.tn=0;spot(p,o)}
+/* everyday life: walk to somewhere, or go and catch something */
+function goal(p){leave(p);p.st='go';p.dest=null;p.t=0;const c=cell(p.x,p.y);
+  if(rnd()<.4){const o=pickStop(p.x,p.y);if(o)return toStop(p,o)}
+  let b=1e8;for(let k=0;k<4;k++){const q=places[rnd()*places.length|0];if(q.F[c]<b&&q.F[c]>14){b=q.F[c];p.dest=q}}}
+function home(p){leave(p);p.st='in';p.t=rand(.5,7);p.size=0;p.x=p.y=-999}
+function emerge(p){const h=doors[rnd()*doors.length|0];p.x=h[0];p.y=h[1];p.k=rnd();p.sp=rand(10,16);goal(p)}
+for(let i=0;i<950;i++){const p={k:rnd(),r:rand(.88,1.12),a:rnd()*TAU,size:1};people.push(p);emerge(p);if(p.st==='walk'&&rnd()<.35){p.x=p.tx;p.y=p.ty;p.st='wait'}}
+/* ---------- closures: lines across a street that stop cars, people, or both ---------- */
+const fences=[];
+const stopsCars=f=>f.type==='close'||f.type==='nocars',stopsPeople=f=>f.type==='close'||f.type==='nowalk';
+const gateOpen=f=>((T+f.t0)%12)<6;
+const shutAt=(c)=>{if(wall[c])return true;const g=gateCell.get(c);return g?!gateOpen(g):false};
+function layFences(){wall.fill(0);gateCell.clear();for(const e of edges)e.blocks=[];
+  for(const f of fences){for(const c of f.cells)if(stopsPeople(f))wall[c]=1;else if(f.type==='gate')gateCell.set(c,f);
+    if(f.type!=='nowalk')for(const h of f.hits)h.e.blocks.push({s:h.s,f})}
+  tables.clear();reroute()}
+function fence(type,P){const f={type,P,cells:[],hits:[],t0:rnd()*12,b:[Math.min(...P.map(p=>p[0]))-3,Math.min(...P.map(p=>p[1]))-3,Math.max(...P.map(p=>p[0]))+3,Math.max(...P.map(p=>p[1]))+3]},seen=new Set();
+  for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/.8)||1;for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n;
+      for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const c=cell(x+i*GS,y+j*GS),u=GX+(c%gw+.5)*GS,w=GY+((c/gw|0)+.5)*GS;if(hyp(u-x,w-y)<1.95&&cost[c]&&!seen.has(c)){seen.add(c);f.cells.push(c)}}}
+    for(const e of edges)for(let k=0;k<e.P.length-1;k++){const t=segX(e.P[k],e.P[k+1],a,b);if(t>=0)f.hits.push({e,s:e.L[k]+t*(e.L[k+1]-e.L[k])})}}
+  /* a street the line touches or runs along is shut too, corners included */
+  const off=q=>{let b=9;for(let i=0;i<P.length-1;i++){const a=P[i],c=P[i+1],ux=c[0]-a[0],uy=c[1]-a[1],t=clamp(((q[0]-a[0])*ux+(q[1]-a[1])*uy)/(ux*ux+uy*uy||1),0,1);b=Math.min(b,hyp(a[0]+ux*t-q[0],a[1]+uy*t-q[1]))}return b};
+  if(P.length>2)for(const e of edges)e.P.forEach((q,k)=>{if(off(q)<3.2)f.hits.push({e,s:clamp(e.L[k],1,e.len-1)})});
+  fences.push(f);layFences();return f}
+/* one tap: run the line from wall to wall across the narrowest way */
+function span(x,y){let b=1e9,q=null;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const u=x+i*2,w=y+j*2;if(cost[cell(u,w)]&&sd(u,w)>1.5){const d=hyp(u-x,w-y)-Math.min(4.5,sd(u,w))*.8;if(d<b){b=d;q=[u,w]}}}
+  if(!q)return null;const go=(a,s)=>{for(let k=0;k<26;k+=.5){const u=q[0]+Math.cos(a)*k*s,w=q[1]+Math.sin(a)*k*s;if(!cost[cell(u,w)]&&sd(u,w)<1||sd(u,w)<.2||!cost[cell(u,w)]&&k>6)return k}return 26};
+  let m=1e9,o=null;for(let k=0;k<16;k++){const a=k/16*Math.PI,f=go(a,1),h=go(a,-1);if(f+h<m){m=f+h;o=[a,f,h]}}
+  const[a,f,h]=o,c=Math.cos(a),n=Math.sin(a);return[[q[0]-c*(h+.8),q[1]-n*(h+.8)],[q[0]+c*(f+.8),q[1]+n*(f+.8)]]}
+function crossesShut(x0,y0,x1,y1){for(const f of fences){if(f.type==='nocars'||x0<f.b[0]||x0>f.b[2]||y0<f.b[1]||y0>f.b[3]||f.type==='gate'&&gateOpen(f))continue;for(let i=0;i<f.P.length-1;i++)if(segX([x0,y0],[x1,y1],f.P[i],f.P[i+1])>=0)return true}return false}
+const segX=(a,b,c,d)=>{const D=(b[0]-a[0])*(d[1]-c[1])-(b[1]-a[1])*(d[0]-c[0]);if(!D)return-1;const t=((c[0]-a[0])*(d[1]-c[1])-(c[1]-a[1])*(d[0]-c[0]))/D,u=((c[0]-a[0])*(b[1]-a[1])-(c[1]-a[1])*(b[0]-a[0]))/D;return t>=0&&t<1&&u>=0&&u<=1?t:-1};
 /* step toward (dx,dy), sliding along walls */
 function walk(p,dx,dy,s){let x=p.x+dx*s,y=p.y+dy*s;for(let k=0;k<3;k++){const d=sd(x,y);if(d>=1.2)break;const gx=sd(x+.7,y)-sd(x-.7,y),gy=sd(x,y+.7)-sd(x,y-.7),m=hyp(gx,gy)||1;x+=gx/m*(1.25-d);y+=gy/m*(1.25-d)}
+  if(p.st!=='board'&&wetAt(x,y)&&!wetAt(p.x,p.y))return;
+  if(fences.length&&(shutAt(cell(x,y))&&!shutAt(cell(p.x,p.y))||crossesShut(p.x,p.y,x,y)))return;
   if(sd(x,y)>.7||sd(x,y)>=sd(p.x,p.y)){p.x=x;p.y=y}}
 function along(p,F){ // look a few cells down the street
-  let c=cell(p.x,p.y);if(F[c]>1e8){let b=1e9,e=c;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const q=c+j*gw+i;if(F[q]<1e8&&i*i+j*j<b){b=i*i+j*j;e=q}}c=e}
+  let c=cell(p.x,p.y);if(F[c]>1e8){let b=1e9,e=c;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const q=c+j*gw+i;if(F[q]<1e8&&i*i+j*j<b){b=i*i+j*j;e=q}}if(b>1e8||fences.length)return[0,0];c=e}
   for(let k=0;k<3;k++){let b=F[c],e=c;for(const o of[1,-1,gw,-gw,gw+1,gw-1,-gw+1,-gw-1])if(F[c+o]<b){b=F[c+o];e=c+o}c=e}
   const x=GX+(c%gw+.5)*GS-p.x,y=GY+((c/gw|0)+.5)*GS-p.y,m=hyp(x,y)||1;return[x/m,y/m]}
-/* ---------- traffic ---------- */
-const traffic=[];
-for(const[l,n]of[[road1,44],[road2,20]]){const a=[];for(let i=0;i<n;i++)a.push({l,s:l===road1?(i<24?near(l,120,290)-i*11:near(l,120,290)+(i-23)*46):i*48+30,v:0,slow:0});
-  a.sort((p,q)=>q.s-p.s);traffic.push(a)}
+/* ---------- traffic: cars drive the streets, find another way round closures, and wait at tracks ---------- */
+const nodes=[],edges=[],tables=new Map();
+{const node=(x,y,gate)=>{for(const n of nodes)if(hyp(n.x-x,n.y-y)<7)return n;const n={x,y,gate:!!gate,E:[],by:null,i:nodes.length};nodes.push(n);return n};
+ const wet=(x,y)=>{for(let i=0;i<riverP.length;i+=3)if(hyp(riverP[i][0]-x,riverP[i][1]-y)<29)return true;return false};
+ const byRail=(x,y)=>{for(const l of rails)for(let i=0;i<l.n;i+=2)if(Math.abs(l.p[i][0]-x)<6.5&&hyp(l.p[i][0]-x,l.p[i][1]-y)<6.5)return true;return false};
+ const edge=(a,b,P,road)=>{if(a===b)return;P=[[a.x,a.y],...P,[b.x,b.y]];if(!road){if(P.some(p=>wet(p[0],p[1])))return;let along=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],m=hyp(b[0]-a[0],b[1]-a[1]);for(let t=.25;t<1;t+=.5)if(byRail(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))along+=m/2}if(along>30)return}const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+   const e={a,b,P,L,len:L[L.length-1],road:!!road,blocks:[],xr:[],q:[[],[]],i:edges.length};if(e.len<5)return;edges.push(e);a.E.push(e);b.E.push(e)};
+ const at=city.at,x0=-72,x1=470,ok=y=>y>-45&&y<698,onRoad=[[],[]];
+ for(let j=0;j<=city.nj;j++){const xs=[];for(const[k,x]of city.verts)if((k===j||k===j-1)&&ok(at(k,x,k===j?1:0)[1]))xs.push([x]);
+   [road1,road2].forEach((l,k)=>{let b=1e9,bx=0,bs=0;for(let x=x0;x<x1;x+=2){const p=at(j,x,0);for(let i=0;i<l.n;i+=2){const d=hyp(l.p[i][0]-p[0],l.p[i][1]-p[1]);if(d<b){b=d;bx=x;bs=i}}}if(b<3){xs.push([bx,k,bs])}});
+   if(!xs.length)continue;xs.push([x0,-1],[x1,-1]);xs.sort((a,b)=>a[0]-b[0]);let prev=null,px=0;
+   for(const[x,k,i]of xs){const p=at(j,x,0);if(!ok(p[1])){prev=null;continue}const n=k>=0?node(...(k?road2:road1).p[i]):node(p[0],p[1],k===-1);if(k>=0)onRoad[k].push([i,n]);
+     if(prev){const P=[];for(let u=px+5;u<x-4;u+=5)P.push(at(j,u,0));edge(prev,n,P)}prev=n;px=x}}
+ for(const[j,x]of city.verts){const a=at(j,x,0),b=at(j,x,1);if(!ok(a[1])||!ok(b[1]))continue;const f=(p)=>nodes.find(n=>hyp(n.x-p[0],n.y-p[1])<7),A=f(a),B=f(b);if(A&&B){const P=[];for(let v=.15;v<.9;v+=.14)P.push(at(j,x,v));edge(A,B,P)}}
+ [road1,road2].forEach((l,k)=>{const N=onRoad[k].sort((a,b)=>a[0]-b[0]);let e=l.n-1;while(l.p[e][1]<-42)e--;N.push([e,node(l.p[e][0],l.p[e][1],true)]);for(let q=0;q<N.length-1;q++){const P=[];for(let i=N[q][0]+2;i<N[q+1][0]-1;i+=2)P.push(l.p[i]);edge(N[q][1],N[q+1][1],P,true)}});
+ /* keep the one connected network */
+ const seen=new Set(),Q=[onRoad[0][onRoad[0].length>>1][1]];while(Q.length){const n=Q.pop();if(seen.has(n))continue;seen.add(n);for(const e of n.E)Q.push(e.a===n?e.b:e.a)}
+ for(let i=edges.length-1;i>=0;i--)if(!seen.has(edges[i].a))edges.splice(i,1);for(let i=nodes.length-1;i>=0;i--)if(!seen.has(nodes[i]))nodes.splice(i,1);nodes.forEach((n,i)=>n.i=i);
+ /* level crossings; a double track counts as one */
+ for(const e of edges){const X=[];for(let k=0;k<e.P.length-1;k++){const a=e.P[k],b=e.P[k+1];for(const l of rails)for(let i=0;i<l.n-1;i++){const p=l.p[i];if(Math.abs(p[0]-a[0])>9||Math.abs(p[1]-a[1])>9)continue;const t=segX(a,b,p,l.p[i+1]);if(t>=0)X.push({l,s:e.L[k]+t*(e.L[k+1]-e.L[k]),ts:i*SP})}}
+   X.sort((a,b)=>a.s-b.s);for(const x of X){const g=e.xr[e.xr.length-1];if(g&&x.s-g.s1<13){g.s1=x.s;g.T.push(x)}else e.xr.push({s0:x.s,s1:x.s,T:[x],shut:false})}}}
+/* best way to a place from every corner */
+function table(d){let t=tables.get(d);if(t)return t;const n=nodes.length,D=new Float32Array(n).fill(1e9),nx=new Array(n).fill(null),done=new Uint8Array(n);D[d.i]=0;
+  for(;;){let b=1e9,k=-1;for(let i=0;i<n;i++)if(!done[i]&&D[i]<b){b=D[i];k=i}if(k<0)break;done[k]=1;const N=nodes[k];for(const e of N.E){if(e.blocks.some(x=>stopsCars(x.f)))continue;const o=e.a===N?e.b:e.a,v=b+e.len*(e.road?.62:1)+4+e.blocks.length*30;if(v<D[o.i]){D[o.i]=v;nx[o.i]=e}}}
+  t={D,nx};tables.set(d,t);return t}
+const exits=nodes.filter(n=>n.gate),targets=[...exits,...nodes.filter((n,i)=>!n.gate&&i%6===0)],cars=[];
+function newTrip(c,n){for(let k=0;k<10;k++){const d=targets[rnd()*targets.length|0];if(d!==n&&table(d).D[n.i]<1e8){c.to=d;return true}}c.to=null;return false}
+const head=c=>c.d?c.e.a:c.e.b;
+for(let i=0;i<90;i++){const e=edges[rnd()*edges.length|0],c={e,d:rnd()<.5?1:0,s:rand(4,Math.max(5,e.len-7)),v:0,x:0,y:0,ux:0,uy:0,wait:0,tone:rnd(),node:null,next:null,first:true};newTrip(c,head(c));cars.push(c)}
+function carAt(e,d,s){s=d?e.len-s:s;let i=0;while(i<e.L.length-2&&e.L[i+1]<s)i++;const a=e.P[i],b=e.P[i+1],m=e.L[i+1]-e.L[i]||1,f=clamp((s-e.L[i])/m,0,1),k=d?-1:1,ux=(b[0]-a[0])/m*k,uy=(b[1]-a[1])/m*k,w=e.road?3.2:1.65;return[a[0]+(b[0]-a[0])*f-uy*w,a[1]+(b[1]-a[1])*f+ux*w,ux,uy]}
+function choose(c){const n=head(c);if(c.to===n||!c.to)newTrip(c,n);let e=c.to&&table(c.to).nx[n.i];if(!e&&newTrip(c,n))e=table(c.to).nx[n.i];return e||c.e}
+function moveCars(dt,G){
+  for(const e of edges){e.q[0].length=e.q[1].length=0;for(const x of e.xr){x.shut=false;for(const t of x.T)for(const v of vehicles)if(v.l===t.l){const m=v.l.L,d=((t.ts-v.pos)%m+m)%m;if(d<v.v*1.5+13||d>m-v.len-5)x.shut=true}}}
+  for(const c of cars)c.e.q[c.d].push(c);
+  for(const e of edges)for(const q of e.q)if(q.length>1)q.sort((a,b)=>b.s-a.s);
+  for(const e of edges)for(let d=0;d<2;d++){const q=e.q[d].slice();for(let k=0;k<q.length;k++){const c=q[k],lead=q[k-1],end=e.len;let lim=1e9,why='';
+    const stopAt=(s,w)=>{if(s-c.s<lim){lim=s-c.s;why=w}};
+    if(lead)stopAt(lead.s-6.3,'car');
+    /* closures and gates */
+    for(const b of e.blocks){const s=d?end-b.s:b.s;if(s<c.s-.5)continue;if(b.f.type==='gate'){if(!gateOpen(b.f)&&s-c.s>1.5)stopAt(s-3.6,'gate')}
+      else if(s-c.s<6.5){if((c.turn=(c.turn||0)+dt)>.7){c.d=d?0:1;c.s=end-c.s;c.turn=0;c.v=0;if(c.node&&c.node.by===c)c.node.by=null;c.node=null;c.next=null}lim=0}else stopAt(s-5,'block')}
+    if(c.d!==d)continue;
+    /* tracks: never start across unless there is room to clear them */
+    for(const x of e.xr){const s0=d?end-x.s1:x.s0,s1=d?end-x.s0:x.s1;if(s0-c.s<3)continue;if(x.shut||lead&&lead.s<s1+8.5)stopAt(s0-5.8,'rail')}
+    /* corners */
+    const n=head(c),line=Math.max(end-7,end*.35);
+    const bar=e.xr.length?(d?end-e.xr[0].s0:e.xr[e.xr.length-1].s1):-1,tight=bar>0&&end-bar<11,early=tight?end-(d?end-e.xr[0].s1:e.xr[e.xr.length-1].s0)+9:13;
+    const leaving=n.gate&&n===c.to;
+    if(tight&&c.node!==n&&!leaving&&c.s<bar-2)stopAt(end-early+4.6,'rail');
+    if(c.s>end-Math.max(20,early+7)&&c.node!==n&&!leaving){if(!c.next)c.next=choose(c);const N=c.next,nd=N===e?(d?0:1):N.a===n?0:1,L=N.q[nd],tail=L.length?Math.min(...L.map(o=>o.s)):1e9,near0=N.xr.some(x=>{const a=nd?N.len-x.s1:x.s0,b=nd?N.len-x.s0:x.s1;return a<9&&(x.shut||tail<b+9)});
+      const blocked=N!==e&&N.blocks.some(b=>stopsCars(b.f));if(blocked)c.next=null;
+      const same=n.by&&n.by!==c&&n.from===e.i*2+d&&n.run<4;
+      if((!n.by||same||c.wait>5)&&tail>9&&!near0&&!blocked&&c.s>end-early-2){n.run=same?n.run+1:0;n.from=e.i*2+d;n.by=c;c.node=n}else stopAt(line,'corner')}
+    /* someone on foot in front */
+    {c.push=Math.max(0,(c.push||0)-dt);const fx=c.x+c.ux*5,fy=c.y+c.uy*5;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const L=G.get(((fx/4|0)+i)*4096+(fy/4|0)+j);if(L)for(const p of L){const x=p.x-c.x,y=p.y-c.y,a=x*c.ux+y*c.uy,b=Math.abs(-x*c.uy+y*c.ux);if(a>1&&a<7&&b<1.8){if(c.push>0){const g=(-x*c.uy+y*c.ux)<0?-1:1;walk(p,-c.uy*g,c.ux*g,9*dt)}else stopAt(c.s+Math.max(0,a-3.6),'foot')}}}}
+    if(e.road)for(const b of craft)if(b.kind==='boat'){const p=carAt(e,d,Math.min(end,c.s+7)),o=carAt(e,d,Math.min(end,c.s+2));if(carDist(p[0],p[1],b.cars[0],15,7)<4&&carDist(o[0],o[1],b.cars[0],15,7)>1)stopAt(c.s,'boat')}
+    let vt=Math.min(e.road?27:17,Math.sqrt(2*26*Math.max(0,lim)));if(lim<.25)vt=0;if(why==='foot'&&c.wait>.9){c.push=2.5;c.wait=0}
+    c.v+=clamp(vt-c.v,-80*dt,22*dt);if(c.v<0)c.v=0;c.wait=c.v<1?c.wait+dt:0;c.why=why;c.s+=c.v*dt;
+    if(c.node&&c.node!==n&&c.s>5.5){if(c.node.by===c)c.node.by=null;c.node=null}
+    if(c.s>=end){const N=c.next||e;if(n.gate&&n===c.to){ // drove off the page: come back in somewhere else
+        if(c.node&&c.node.by===c)c.node.by=null;c.node=null;const g=exits.filter(o=>o.E.some(z=>z.q[z.a===o?0:1].every(q=>q.s>12)&&!z.blocks.some(b=>stopsCars(b.f))));const o=g.length?g[rnd()*g.length|0]:n;c.e=o.E[0];c.d=c.e.a===o?0:1;c.s=0;c.v=8;c.first=true;newTrip(c,head(c));c.next=null}
+      else{c.d=N===e?(d?0:1):N.a===n?0:1;c.e=N;c.s=Math.min(1,c.s-end);c.next=null}
+      c.e.q[c.d].push(c)}
+  }}
+  for(const c of cars){const p=carAt(c.e,c.d,Math.max(0,c.s)),k=c.first?1:Math.min(1,dt*9);c.x+=(p[0]-c.x)*k;c.y+=(p[1]-c.y)*k;const x=c.ux+(p[2]-c.ux)*Math.min(1,k*1.1),y=c.uy+(p[3]-c.uy)*Math.min(1,k*1.1),m=hyp(x,y);if(m>.08){c.ux=x/m;c.uy=y/m}else{c.ux=p[2];c.uy=p[3]}c.first=false}
+}
 
 /* ---------- simulation ---------- */
 let T=0;
@@ -208,8 +344,9 @@ function moveVehicle(v,dt){
     return}
   // next stop ahead
   let go=1e9,next=null;
-  for(const s of l.stops){if(s.dir!==v.dir||s===v.last)continue;let d=(s.s-v.pos)*v.dir;if(l.closed)d=((d%m)+m)%m;if(d>=-.01&&d<go){go=d;next=s}}
-  let vt=Math.min(v.kind==='train'&&v.dir<0&&!v.riders.some(Boolean)?84:v.max,Math.sqrt(2*v.acc*Math.max(0,go))+1.5);
+  const full=v.riders.filter(Boolean).length;
+  for(const s of l.stops){if(s===v.last||s.mode==='skip'||s.mode==='drop'&&!full||s.mode==='pick'&&full>=v.cap*v.n)continue;const d=(((s.s-v.pos)%m)+m)%m;if(d>=-.01&&d<go){go=d;next=s}}
+  let vt=Math.min(v.pos>l.outL?74:v.max,Math.sqrt(2*v.acc*Math.max(0,go))+1.5);
   // signals: reserve a whole run of crossings before entering it, so nobody stops across a junction
   {const ahead=[];
     for(const c of l.cross){let d=(c.s-v.pos)*v.dir;if(l.closed){d=((d%m)+m)%m;if(d>m-v.len-60)d-=m}
@@ -221,22 +358,16 @@ function moveVehicle(v,dt){
       if(free){for(const[,x]of run){x.by=v;if(x.want===v)x.want=null}v.wait=0}
       else{v.wait+=dt;for(const[,x]of run)if(!x.want||x.want.wait<v.wait||x.by===x.want)x.want=v;
         vt=Math.min(vt,Math.sqrt(2*v.acc*Math.max(0,ahead[0][0]-7)))}}
-    for(const o of vehicles)if(o!==v&&o.l===l){const d=(o.pos-v.pos)*v.dir;if(d>0&&d<110)vt=Math.min(vt,Math.max(0,(d-v.len-15)*1.5))}
+    for(const o of vehicles)if(o!==v&&o.l===l){const d=((o.pos-v.pos)%m+m)%m;if(d>0&&d<110)vt=Math.min(vt,Math.max(0,(d-v.len-15)*1.5))}
+    if(v.v>0||v.brake>0){let on=false;for(const a of[5,11,18,26]){const q=pt(l,v.pos+a);for(const c of cars)if(Math.abs(c.x-q[0])<4&&Math.abs(c.y-q[1])<4&&carDist(q[0],q[1],c,2.4,1.3)<2.4)on=true}if(on&&(v.brake=(v.brake||0)+dt)<5)vt=0;else if(!on)v.brake=0}
     for(const b of craft)if(b.kind==='boat')for(const a of[4,9,15]){const q=pt(l,v.pos+v.dir*a);if(carDist(q[0],q[1],b.cars[0],15,7)<3)vt=0}}
-  v.v+=clamp(vt-v.v,-v.acc*2.2*dt,v.acc*dt);v.pos+=v.dir*v.v*dt;
-  if(next&&go<=Math.max(.6,v.v*dt)){v.pos=next.s;v.v=0;v.at=v.last=next;v.dwell=next.board?1.4:1.1;
-    if(!next.board){v.riders.forEach((p,i)=>{if(!p)return;p.st='safe';spot(p,next);p.sp=rand(11,18);p.hold=rand(3,9);p.boat=next.toBoat});v.riders=[]}
+  v.v+=clamp(vt-v.v,-v.acc*2.2*dt,v.acc*dt);v.pos=(v.pos+v.v*dt)%m;
+  if(next&&go<=Math.max(.6,v.v*dt)){v.pos=next.s;v.v=0;v.at=v.last=next;v.dwell=next.mode==='pick'?1.4:1.1;
+    if(next.mode==='drop'){v.riders.forEach((p,i)=>{if(!p)return;p.st='safe';spot(p,next);p.sp=rand(11,18);p.hold=rand(2,6)});v.riders=[]}
     else{placeCars(v);const list=people.filter(p=>p.stop===next&&(p.st==='wait'||p.st==='walk'&&p.near&&hyp(p.x-p.tx,p.y-p.ty)<22)).sort((a,b)=>a.k-b.k);for(const p of list){let best=-1,bd=1e9;for(let i=0;i<v.cap*v.n;i++)if(!v.riders[i]){const q=seat(v,i),d=hyp(q[0]-p.x,q[1]-p.y)+(i%5);if(d<bd){bd=d;best=i}}if(best<0)break;v.riders[best]=p;p.st='board';p.v=v;p.i=best;p.t=rand(0,1.2);next.q--}}}
-  if(v.last&&!l.closed&&Math.abs(v.pos-v.last.s)>30)v.last=null;
-  if(v.last&&l.closed&&go<m-60&&next&&Math.abs(((v.pos-v.last.s)%m+m)%m)>60)v.last=null;
-  if(!l.closed){ // off the page: empty out and head back
-    const end=v.dir>0?m-6:6;const tail=v.pos-v.dir*v.len;
-    const off=u=>{const q=pt(l,u.pos),z=pt(l,u.pos-u.dir*u.len),o=q=>q[1]<-34||q[1]>775||q[0]<-150||q[0]>W+150;return(o(q)&&o(z))||(u.dir>0?u.pos>=m-2:u.pos<=2)};
-    const at=v.dir>0?v.pos>=m-2:v.pos<=2;if(at)v.v=0,v.pos=clamp(v.pos,1,m-1);
-    const mates=vehicles.filter(u=>u.l===l);
-    if(mates.every(u=>u.dir===v.dir&&off(u)&&!u.turned))for(const u of mates){u.riders.forEach(p=>p&&home(p));u.riders=[];u.pos-=u.dir*u.len;u.dir*=-1;u.last=null;u.turned=true;for(const c of l.cross){const d=(c.s-u.pos)*u.dir;if(c.x.by===u&&(d>6||d<-u.len-5))c.x.by=null}}
-    if(!off(v))v.turned=false}
-
+  if(v.last&&((v.pos-v.last.s)%m+m)%m>30)v.last=null;
+  /* round the bend off the page: everyone aboard is away */
+  if(v.pos>l.outL+4&&full){v.riders.forEach(p=>p&&home(p));v.riders=[]}
 }
 /* craft: load where you put it, carry people to safety, come back for more */
 function heliPath(a,b,k){const P=[],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(6,hyp(dx,dy)/3|0);for(let i=0;i<=n;i++){const t=i/n,h=Math.sin(t*Math.PI)*k*Math.min(1,hyp(dx,dy)/160);P.push([a[0]+dx*t-dy/(hyp(dx,dy)||1)*h,a[1]+dy*t+dx/(hyp(dx,dy)||1)*h])}return P}
@@ -262,24 +393,24 @@ function moveCraft(v,dt){v.big+=((v.st==='held'?1.3:1)-v.big)*Math.min(1,dt*12);
   v.x=a[0]+(b[0]-a[0])*f;v.y=a[1]+(b[1]-a[1])*f;face(v,b[0]-a[0],b[1]-a[1],Math.min(1,dt*6));
   if(m-v.s<.4){if(v.st==='out'){v.st='drop';v.t=0;v.riders.forEach(p=>{if(p){p.st='safe';spot(p,v.safe);p.sp=rand(11,18);p.hold=rand(3,8);p.boat=0}});v.riders=[]}else{v.st='load';v.t=0}}}
 /* put down by hand: the nearest street becomes its new pickup point */
-function landing(v,x,y){let b=1e9,e=null;const k=v.kind==='boat'?toRiver(x,y):null;if(k)[x,y]=riverAt(k[0],24);y=Math.min(y,700);
-  for(let c=0;c<gn;c++){if(!cost[c]||north[c]>1e8)continue;const u=GX+(c%gw+.5)*GS,w=GY+((c/gw|0)+.5)*GS,d=hyp(u-x,w-y)-Math.min(3,sd(u,w))*1.5;if(u<6||u>384||w<12||w>712||d>=b)continue;
+function landing(v,x,y){let b=1e9,e=null;const k=v.kind==='boat'?toRiver(x,y):null;if(k)[x,y]=riverAt(k[0],24);y=Math.min(y,684);
+  for(let c=0;c<gn;c++){if(!cost[c]||reach[c]>1e8)continue;const u=GX+(c%gw+.5)*GS,w=GY+((c/gw|0)+.5)*GS,d=hyp(u-x,w-y)-Math.min(3,sd(u,w))*1.5;if(u<6||u>384||w<12||w>690||d>=b)continue;
     if(k){const p=riverP[k[0]],n=riverN[k[0]];if((u-p[0])*n[0]+(w-p[1])*n[1]<20)continue}b=d;e=[u,w]}
   return e||[v.stop.px,v.stop.py]}
 function putDown(v){const q=landing(v,v.x,v.y),o=v.stop;o.px=q[0];o.py=q[1];if(v.kind==='boat')v.dock=[toRiver(v.x,v.y)[0],14];aim(o);route(v);
-  for(const p of people)if(p.stop===o&&(p.st==='walk'||p.st==='wait')){p.st='walk';p.near=0;spot(p,o)}
+  for(const p of people)if(p.stop===o&&(p.st==='walk'||p.st==='wait')){if(o.F[cell(p.x,p.y)]>220)goal(p);else{p.st='walk';p.near=0;spot(p,o)}}
   /* people close by see it and come */
-  const near=people.filter(p=>(p.st==='walk'||p.st==='wait'||p.st==='north')&&p.stop!==o&&o.F[cell(p.x,p.y)]<75).sort((a,b)=>o.F[cell(a.x,a.y)]-o.F[cell(b.x,b.y)]).slice(0,Math.max(0,v.cap*1.5-o.q));
-  for(const p of near){if(p.st!=='north'&&p.stop)p.stop.q--;p.stop=o;o.q++;p.st='walk';p.near=0;p.sp=Math.max(p.sp,18);spot(p,o)}
+  const near=people.filter(p=>(p.st==='walk'||p.st==='wait'||p.st==='go')&&p.stop!==o&&o.F[cell(p.x,p.y)]<75).sort((a,b)=>o.F[cell(a.x,a.y)]-o.F[cell(b.x,b.y)]).slice(0,Math.max(0,v.cap*1.5-o.q));
+  for(const p of near){toStop(p,o);p.sp=Math.max(p.sp,18)}
   v.riders.some(Boolean)?go(v,v.safe,'out'):go(v,o,'back')}
 function step(dt){
   T+=dt;for(const v of craft){moveCraft(v,dt);const c=v.cars[0];c.x=v.x;c.y=v.y;c.ux=v.ux;c.uy=v.uy}
   for(const v of vehicles){moveVehicle(v,dt);placeCars(v)}
   /* lines: springs dragged by whatever crosses them */
-  for(const l of lines){if(!l.soft)continue;const{p,n,dx,dy,vx,vy,cut}=l;
+  for(const l of lines){const{p,n,dx,dy,vx,vy,cut}=l;if(!l.soft){for(let i=0;i<n;i++)cut[i]=Math.max(-9,cut[i]-16*dt);continue}
     const mv=[];for(const v of vehicles){if(v.l===l)continue;const e=.25+.75*Math.min(1,v.v/v.max),a=v.cars[v.n>>1];mv.push([a.x,a.y,v.cars.map(c=>[c.x,c.y,c.ux*e,c.uy*e]),8.5,90,55])}
     for(const v of craft)if(v.kind==='boat'){const e=Math.min(1.6,v.v/30);if(e>.05)mv.push([v.x,v.y,[[v.x,v.y,v.ux*e,v.uy*e]],12,260,60])}
-    for(let i=1;i<n-1;i++){let fx=0,fy=0;const ax=p[i][0],ay=p[i][1],tx=p[i+1][0]-p[i-1][0],ty=p[i+1][1]-p[i-1][1],tm=hyp(tx,ty);
+    for(let i=1;i<n-1;i++){let fx=0,fy=0;const ax=p[i][0],ay=p[i][1];if(ay<-30||ay>770||ax<-75||ax>465)continue;const tx=p[i+1][0]-p[i-1][0],ty=p[i+1][1]-p[i-1][1],tm=hyp(tx,ty);
       for(const M of mv){if(Math.abs(M[0]-ax)>M[5]||Math.abs(M[1]-ay)>M[5])continue;for(const c of M[2]){const x=c[0]-ax,y=c[1]-ay,d=x*x+y*y;if(d<M[4]*5){const cr=Math.abs(tx*c[3]-ty*c[2])/tm,w=Math.exp(-d/M[4])*M[3]*Math.min(1,.12+cr*1.5);fx+=c[2]*w;fy+=c[3]*w}}}
       const f=hyp(fx,fy);if(f>15){fx*=15/f;fy*=15/f}
       vx[i]+=((fx-dx[i])*42+(dx[i-1]+dx[i+1]-2*dx[i])*290-vx[i]*4.2)*dt;vy[i]+=((fy-dy[i])*42+(dy[i-1]+dy[i+1]-2*dy[i])*290-vy[i]*4.2)*dt}
@@ -291,32 +422,31 @@ function step(dt){
   for(const v of vehicles)for(const c of v.cars)snip(c,v.l,CL/2,CW/2);
   for(const v of craft)if(v.kind==='boat')snip(v.cars[0],null,14,6.5);
   /* people */
-  const G=new Map();for(const p of people){if(p.st==='ride')continue;const k=(p.x/4|0)*4096+(p.y/4|0);(G.get(k)||G.set(k,[]).get(k)).push(p)}
+  const G=new Map();for(const p of people){if(p.st==='ride'||p.st==='in')continue;const k=(p.x/4|0)*4096+(p.y/4|0);(G.get(k)||G.set(k,[]).get(k)).push(p)}
   for(const p of people){
+    if(p.st==='in'){if((p.t-=dt)<0)emerge(p);continue}
+    if(p.st==='enter'){if((p.size-=dt*2)<.05)home(p);continue}
     if(p.size<1)p.size=Math.min(1,p.size+dt*1.6);
     if(p.st==='ride'||p.st==='board'){const q=seat(p.v,p.i);
       if(p.st==='ride'){p.x=q[0];p.y=q[1];continue}
       if((p.t-=dt)>0)continue;const d=hyp(q[0]-p.x,q[1]-p.y),e=(p.v.kind==='train'?30:26)*dt;if(d<=e+.6){p.st='ride';p.x=q[0];p.y=q[1]}
       else{walk(p,(q[0]-p.x)/d,(q[1]-p.y)/d,e);if(p.t<-7){p.v.riders[p.i]=undefined;p.st='walk';p.near=0;p.stop.q++;spot(p,p.stop)}}continue}
     let dx=0,dy=0,sp=p.sp;
-    if(p.st==='north'){const a=along(p,norths[p.k*8|0]);dx=a[0];dy=a[1]}
-    else if(p.st==='safe'){const d=hyp(p.tx-p.x,p.ty-p.y);if(d>1.5){dx=(p.tx-p.x)/d;dy=(p.ty-p.y)/d}if((p.hold-=dt)<0){if(p.boat){p.boat=0;p.st='walk';p.near=0;p.stop=craft[0].stop;p.stop.q++;spot(p,p.stop)}else p.st='north'}}
-    else{const d=hyp(p.tx-p.x,p.ty-p.y);if(!p.near&&p.stop.F[cell(p.x,p.y)]<(p.stop.rail?22:12))p.near=1;
-      if(p.near){if(d>1.2){dx=(p.tx-p.x)/d;dy=(p.ty-p.y)/d;sp=Math.min(sp,d/dt);p.tn=(p.tn||0)+dt;if(p.tn>14){p.tn=0;spot(p,p.stop)}}else{p.st='wait';p.tn=0;if(rnd()<dt*.05)spot(p,p.stop)}}
+    if(p.st==='go'){p.t+=dt;const F=p.dest&&p.dest.F,c=cell(p.x,p.y);
+      if(!F||F[c]>1e8){if(p.t>1.5)goal(p);const a=p.a+T*.4;dx=Math.cos(a);dy=Math.sin(a);sp=2.5}   // shut in: mill about and keep looking for a way
+      else if(F[c]<2.5){p.st='enter';continue}else{const a=along(p,F);dx=a[0];dy=a[1]}}
+    else if(p.st==='safe'){const d=hyp(p.tx-p.x,p.ty-p.y);if(d>1.5){dx=(p.tx-p.x)/d;dy=(p.ty-p.y)/d}if((p.hold-=dt)<0){goal(p);continue}}
+    else{const d=hyp(p.tx-p.x,p.ty-p.y),f=p.stop.F?p.stop.F[cell(p.x,p.y)]:1e9;if(f>1e8&&!p.near&&!stale.has(p.stop)&&!shutAt(cell(p.x,p.y))){goal(p);continue}if(!p.near&&f<(p.stop.rail?22:12))p.near=1;
+      if(p.near){if(d>1.2){dx=(p.tx-p.x)/d;dy=(p.ty-p.y)/d;sp=Math.min(sp,d/dt);p.tn=(p.tn||0)+dt;if(p.tn>14){p.tn=0;if(rnd()<.5){goal(p);continue}spot(p,p.stop)}}else{p.st='wait';p.tn=0;if(rnd()<dt*.03)spot(p,p.stop);if(rnd()<dt*.006)goal(p)}}
       else{const a=along(p,p.stop.F);dx=a[0];dy=a[1]}}
     /* keep in file: ease apart from neighbours, wait for a passing train */
     let ax=0,ay=0;const ci=p.x/4|0,cj=p.y/4|0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const L=G.get((ci+i)*4096+cj+j);if(L)for(const o of L){if(o===p)continue;const x=p.x-o.x,y=p.y-o.y,d=x*x+y*y;if(d<7&&d>.001){const w=(1-Math.sqrt(d)/2.65);ax+=x*w;ay+=y*w;if(p.st==='walk'&&x*dx+y*dy<0&&o.st===p.st)sp*=.8}}}
     let hold=false,qx=0,qy=0;for(const v of vehicles){for(const c of v.cars){if(Math.abs(c.x-p.x)>14||Math.abs(c.y-p.y)>14)continue;const e=carDist(p.x,p.y,c);if(e<6){if(v.v>3&&carDist(p.x+dx*3,p.y+dy*3,c)<e)hold=true;if(e<1.3){const x=p.x-c.x,y=p.y-c.y,g=(-x*c.uy+y*c.ux)<0?-1:1;qx-=c.uy*g;qy+=c.ux*g}}}}
     if(hold){dx=dy=0}
     walk(p,dx*sp+ax*8+qx*34,dy*sp+ay*8+qy*34,dt);
-    if(p.y<-40)home(p);
+    if(p.y<-44)home(p);
   }
-  /* traffic: a slow bridge, so the left road jams behind it */
-  for(const a of traffic){const l=a[0].l;for(let i=0;i<a.length;i++){const c=a[i],y=pt(l,c.s)[1];
-      let vm=l===road1?(y<300&&y>228?8:30):27;const f=i?a[i-1].s-c.s:1e9;vm=Math.min(vm,Math.max(0,(f-10.6)*3));
-      const q=pt(l,c.s+13),r=pt(l,c.s+5);for(const v of vehicles)for(const k of v.cars)if(carDist(q[0],q[1],k)<6&&carDist(r[0],r[1],k)>1.5)vm=0;for(const b of craft)if(b.kind==='boat'&&carDist(q[0],q[1],b.cars[0],15,7)<6&&carDist(r[0],r[1],b.cars[0],15,7)>1)vm=0;
-      c.v+=clamp(vm-c.v,-90*dt,24*dt);if(c.v<0)c.v=0;c.s+=c.v*dt;c.slow+=((c.v<11&&f<24?1:0)-c.slow)*dt*1.5}
-    if(pt(l,a[0].s)[1]<-60){const c=a.shift(),b=a[a.length-1];c.s=Math.min(near(l,l===road1?30:350,900),b.s-14);c.v=10;c.slow=0;a.push(c)}}
+  moveCars(dt,G);
 }
 
 /* ---------- drawing: every mark is a soft-edged shape multiplied onto paper ---------- */
@@ -385,10 +515,10 @@ const NOISEW=riverP.map((p,i)=>23+2.2*Math.sin(i*.31)+1.5*Math.sin(i*.83));
 function river(){let pr=null;riverP.forEach((p,i)=>{const a=riverP[Math.max(0,i-1)],b=riverP[Math.min(riverP.length-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const m=hyp(tx,ty);tx/=m;ty/=m;const h=NOISEW[i],e=h+4,q=[p[0]-ty*e,p[1]+tx*e,p[0]+ty*e,p[1]-tx*e,h];
   if(pr)for(const[k,s]of[[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){const v=k?q:pr;vtx(v[s*2],v[s*2+1],s?2*v[4]+4:-4,0,.60,.22,s?-4:2*v[4]+4,0,...INK.river,1)}pr=q})}
 const seas=[[716,17,118,'#6FA3AE',.60,.80],[741,16,96,'#3F86A0',.64,.14],[768,15,132,'#2C6A93',.64,.12],[796,13,104,'#23527F',.66,.12],[822,10,120,'#1B3F68',.70,.12]];
-function sea(){const surge=7*Math.sin(T*.33)-9*Math.min(1,T/40);
-  seas.forEach(([y,A,lam,c,d,cov],j)=>{const k=TAU/lam,sp=(j%2?-1:1)*(.55+.1*j),amp=A*(1+.22*Math.sin(T*.7+j*2)),f=[],hi=[];
+function sea(){const surge=14+2*Math.sin(T*.33);
+  seas.forEach(([y,A,lam,c,d,cov],j)=>{const k=TAU/lam,sp=(j%2?-1:1)*(.55+.1*j),amp=A*(.36+.05*Math.sin(T*.7+j*2)),f=[],hi=[];
     const n=Math.ceil((X1-X0+80)*k/.12);for(let i=0;i<=n;i++){const x0=X0-40+i*.12/k,th=x0*k+T*sp+j*1.9;
-      const x=x0-Math.min(amp*.98,.9/k)*Math.sin(th),yy=y+surge*(1-.1*j)+4*Math.sin(T*.9+j*1.3)-amp*1.05*Math.cos(th)-58/(1+Math.exp(-(x-330)/20))*(1-.12*j)*(x>600?Math.max(0,1-(x-600)/200):1)+5*Math.sin(x/61+j);f.push([x,yy]);if(i%2===0)hi.push([x+1,yy+7])}
+      const x=x0-Math.min(amp*.98,.9/k)*Math.sin(th),yy=y+surge*(1-.1*j)+4*Math.sin(T*.9+j*1.3)-amp*1.05*Math.cos(th)+3*Math.sin(x/61+j);f.push([x,yy]);if(i%2===0)hi.push([x+1,yy+7])}
     const col=hex(c);if(cov){const keep=bn;washUnder(f,[.905,.85,.75],1,0,cov);flush(pCover,OVER)}
     washUnder(f,col,d,.30,0);flush(pWash);ribbon(hi,1.6,INK.light,.5);flush(pLight,OVER)})}
 /* city: one quad, reading distance-to-wall from a texture */
@@ -402,21 +532,22 @@ gl_FragColor=vec4(col,A*(.80+.06*cl));}`);
  gl.activeTexture(gl.TEXTURE0);gl.useProgram(pCity.p);gl.uniform1i(gl.getUniformLocation(pCity.p,'M'),1)}
 const pCover=prog(VS,HEAD+`varying vec2 w,vK;varying vec4 B,C;void main(){float n=nz(w/60.+vec2(fract(boil*.13),.3)*.12).g*2.2+nz(w/30.).r*.5;gl_FragColor=vec4(C.rgb,smoothstep(-px-.2,px+.2,B.x+n*.8)*vK.y);}`);
 const pLight=prog(VS,HEAD+`varying vec2 w,vK;varying vec4 B,C;void main(){float e=max(max(-B.y,B.y-B.w),0.);float d=B.z-length(vec2(e,B.x))+rag(w,.5);gl_FragColor=vec4(C.rgb,ink(d)*C.a);}`);
+const pLine0=prog(VS,HEAD+`varying vec2 w,vK;varying vec4 B,C;void main(){float s=B.y,L=B.w;if(vK.y>0.){s=mod(s,vK.x+vK.y);L=vK.x;}float e=max(max(-s,s-L),0.);gl_FragColor=vec4(C.rgb,ink(B.z-length(vec2(e,B.x))+rag(w,.2))*C.a);}`);
 /* helicopter blades and people are the same black ink */
 function dot(x,y,r,k){const a=k*TAU;shape(x,y,Math.cos(a),Math.sin(a),r*1.08,r*.94,0,0,INK.black,.97)}
+const decks=[road1,road2].map(l=>l.p.filter(p=>p[1]>150&&p[1]<400&&riverP.some(q=>hyp(q[0]-p[0],q[1]-p[1])<28)));
 function draw(){
   gl.viewport(0,0,cv.width,cv.height);
   const hw=cv.width/2/scale,hh=cv.height/2/scale;
   const quad=()=>{for(const[i,j]of[[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]])vtx(i,j,cam.x+i*hw,cam.y-j*hh,0,0,0,0,0,0,0,0)};
   quad();flush(pPaper,()=>gl.blendFunc(gl.ONE,gl.ZERO));
-  for(const z of zones){washUnder(z.f,z.c,z.d,z.e,0);flush(pWash)}
   river();flush(pWash);
   for(const[i,j]of[[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]])vtx(CX+i*CWD,CY+j*CHT,0,0,0,0,0,0,0,0,0,0);flush(pCity,OVER);
+  for(const D of decks)ribbon(D,17,[.875,.815,.71],1);flush(pLight,OVER);
   for(const l of[road1,road2])for(const p of pieces(l))ribbon(p,l.w+2,l.ink,.42);flush(pLine);
-  for(const a of traffic)for(const c of a){const p=pt(c.l,c.s),q=pt(c.l,c.s+2),m=hyp(q[0]-p[0],q[1]-p[1])||1,r=clamp(c.slow*1.6-.3,0,1),K=INK.car,R=INK.red;shape(p[0],p[1],(q[0]-p[0])/m,(q[1]-p[1])/m,4,2.7,1,.8,[0,1,2].map(i=>K[i]+(R[i]-K[i])*r),.95)}
-  flush(pShapeM);
+  for(const c of cars)shape(c.x,c.y,c.ux,c.uy,2.35,1.3,1,.55,c.tone<.72?INK.car:c.tone<.86?INK.road.map(k=>k*.72):INK.blue,.95);flush(pShapeM);
   for(const l of lines){if(l.road||!l.soft)continue;const vs=vehicles.filter(v=>v.l===l);
-    const own=s=>{let m=-9;for(const v of vs){const a=v.pos,b=v.pos-v.dir*v.len,lo=Math.min(a,b)-3.2,hi=Math.max(a,b)+3.2,d=Math.min(s-lo,hi-s);if(d>m)m=d}return m};
+    const own=s=>{let m=-9;for(const v of vs){for(const w of[0,l.L]){const d=Math.min(s-(v.pos-v.len+w)+3.2,v.pos+w+3.2-s);if(d>m)m=d}}return m};
     for(const p of pieces(l,own))ribbon(p,l.w,l.ink,.93);flush(pLine)}
   const dashes=(v,w,ink,den,d,gap)=>{const T=v.st==='held'?[]:v.trail;for(const P of T){let cur=[];P.forEach((p,i)=>{const hid=hyp(p[0]-v.x,p[1]-v.y)<gap;if(!hid)cur.push(p);if((hid||i===P.length-1)&&cur.length){if(cur.length>2)ribbon(cur,w,ink,den,d);cur=[]}})}flush(pLine)};
   for(const v of craft)if(v.kind==='boat')dashes(v,1.9,INK.lane,.8,[6,5],22);
@@ -424,11 +555,11 @@ function draw(){
   flush(pShape,OVER);
   /* trains */
   for(const v of vehicles)if(v.kind==='train')v.cars.forEach(c=>shape(c.x,c.y,c.ux,c.uy,CL/2,CW/2,1,1.1,v.l.ink.map(k=>k*.93),.97));flush(pShapeM);
-  for(const p of people)if(p.y>-10&&p.size>.05&&!(p.st==='ride'&&p.v.kind==='heli'))dot(p.x,p.y,p.r*p.size*(p.st==='ride'?.92:1),p.k);flush(pShape,OVER);
+  for(const p of people)if(p.y>-10&&p.st!=='in'&&p.size>.05&&!(p.st==='ride'&&p.v.kind==='heli'))dot(p.x,p.y,p.r*p.size*(p.st==='ride'?.92:1),p.k);flush(pShape,OVER);
   for(const v of vehicles){if(v.kind==='train')for(const[k,s]of[[0,1],[v.n-1,-1]]){const c=v.cars[k],d=s*(CL/2-1.1);shape(c.x+c.ux*d,c.y+c.uy*d,c.ux,c.uy,.32,1.5,1,.2,INK.light,.95)}}
   for(const v of craft){
     if(v.kind==='boat'&&v.v>6){const c=v.cars[0];for(const s of[-1,1]){const P=[];for(let q=0;q<5;q++){const a=17+q*4.5,b=s*(4+q*1.7);P.push([c.x-c.ux*a-c.uy*b,c.y-c.uy*a+c.ux*b])}ribbon(P,1.5,INK.light,.75)}}}
-  const keep=bn;flushSplit();
+  flushSplit();drawFences();drawStations();
   sea();
   for(const v of craft)if(v.kind==='heli')dashes(v,1.8,INK.heli,.7,[6,7],27);
   for(const v of craft){if(v.st!=='held')continue;const q=landing(v,v.x,v.y),col=v.kind==='boat'?INK.lane:INK.heli,R=[];for(let i=0;i<=40;i++)R.push([q[0]+9*Math.cos(i/40*TAU),q[1]+9*Math.sin(i/40*TAU)]);ribbon(R,1.8,col,.95);ribbon(v.kind==='boat'?boatPath(toRiver(v.x,v.y),spotOf(v,v.safe)):heliPath([v.x,v.y],spotOf(v,v.safe),26),1.8,col,.7,[6,7]);flush(pLine)}
@@ -438,55 +569,104 @@ function draw(){
     const a=boil*.92;for(const k of[0,Math.PI/2])shape(c.x,c.y,Math.cos(a+k),Math.sin(a+k),21*b,.8*b,1,.6,INK.black,.85);dot(c.x,c.y,1.9*b,0);flush(pShape,OVER)}
   quad();flush(pVig);
 }
+/* station markers stay readable at any zoom */
+const PAPER=[.955,.915,.835];
+const markR=()=>clamp(5.2*dpr()/scale,2.6,5.2);
+const markAt=o=>o.at(o.len/2,-GAUGE);
+function disc(x,y,r,c,a=1){shape(x,y,1,0,r,r,0,0,c,a)}
+function drawStations(){const r=markR();for(const l of rails)for(const o of l.stops){const[x,y]=markAt(o);
+    if(o.mode==='skip'){disc(x,y,r*.62,INK.black,.9);disc(x,y,r*.38,PAPER)}
+    else if(o.mode==='pick'){disc(x,y,r,INK.black);disc(x,y,r*.74,PAPER);disc(x,y,r*.4,INK.black)}
+    else{disc(x,y,r,INK.black);shape(x,y,1,0,r*.42,r*.42,1,r*.06,PAPER,1)}}
+  flush(pShape,OVER)}
+const FINK={close:INK.black,nocars:INK.boat,nowalk:INK.heli,gate:hex('#C77A12'),open:INK.green};
+function drawFence(type,P,open,ghost){if(P.length<2)return;const w=Math.max(2.1,2.6*dpr()/scale),a=ghost?.6:1;let L=0;for(let i=1;i<P.length;i++)L+=hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+  const along=d=>{for(let i=1;i<P.length;i++){const m=hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(d<=m||i===P.length-1)return[P[i-1][0]+(P[i][0]-P[i-1][0])*d/(m||1),P[i-1][1]+(P[i][1]-P[i-1][1])*d/(m||1)];d-=m}};
+  if(type==='close'){ribbon(P,w*1.35,INK.black,a);flush(pLight,OVER);ribbon(P,w*.6,INK.light,a,[w*.9,w*1.5]);flush(pLine0,OVER)}
+  else if(type==='gate'){const c=open?FINK.open:FINK.gate;if(!open)ribbon(P,w,c,a);flush(pLight,OVER);for(const p of[P[0],P[P.length-1]])disc(p[0],p[1],w*1.05,c,a);flush(pShape,OVER)}
+  else{const n=Math.max(2,Math.round(L/(w*1.5)));for(let i=0;i<=n;i++){const p=along(L*i/n);type==='nocars'?disc(p[0],p[1],w*.62,FINK.nocars,a):shape(p[0],p[1],1,0,w*.5,w*.5,1,.1,FINK.nowalk,a)}flush(pShape,OVER)}}
+function drawFences(){for(const f of fences)drawFence(f.type,f.P,f.type==='gate'&&gateOpen(f));if(drawing&&drawing.length>1)drawFence(tool,drawing,false,true)}
 /* shapes multiplied instead of painted over */
 const pShapeM={p:null,u:null};
 {const src=gl.getShaderSource(gl.getAttachedShaders(pShape.p).find(s=>gl.getShaderParameter(s,gl.SHADER_TYPE)===gl.FRAGMENT_SHADER)).replace('gl_FragColor=vec4(C.rgb,clamp(k,0.,1.));','gl_FragColor=vec4(mix(vec3(1.),C.rgb,clamp(k,0.,1.)),1.);');Object.assign(pShapeM,prog(VS,src))}
 function flushSplit(){flush(pShape,OVER)}
 
-/* ---------- camera: a slow tour until you touch it ---------- */
-const byName=(l,i=0)=>vehicles.filter(v=>v.l===l)[i];
-const mid=v=>{if(!v.l)return[v.x,v.y];const a=v.cars[(v.n-1)>>1],b=v.cars[v.n>>1];return[(a.x+b.x)/2,(a.y+b.y)/2]};
-const tour=[ // seconds, zoom, what to look at
- [7,5,()=>[208,590]],[6,1,()=>[195,422]],[7,5.2,()=>mid(byName(green))],[7,3,()=>[160,400]],[6,2.8,()=>mid(craft[3])],[6,2.8,()=>mid(craft[0])],[7,1,()=>[195,422]]];
-let mode=new URLSearchParams(location.search).has('film')?'tour':'free',tourT=0;const TOUR=tour.reduce((a,b)=>a+b[0],0);
-function tourCam(t){t%=TOUR;let i=0;while(t>=tour[i][0]){t-=tour[i][0];i++}const A=tour[i],B=tour[(i+1)%tour.length],m=2.2,f=t>A[0]-m?(t-A[0]+m)/m:0,e=f*f*f*(f*(f*6-15)+10),a=A[2](),b=B[2]();
-  return{x:a[0]+(b[0]-a[0])*e,y:a[1]+(b[1]-a[1])*e,z:Math.exp(Math.log(A[1])*(1-e)+Math.log(B[1])*e)}}
-let sm=null;
+/* ---------- camera ---------- */
+let tool=null,drawing=null;
 function base(){return Math.max(cv.width/W<cv.height/H?cv.width/W:0,Math.min(cv.width/W,cv.height/H))*(cv.width/W<cv.height/H?Math.max(1,(cv.height/H)/(cv.width/W)):1)}
-function setCam(){if(mode==='tour'){const c=tourCam(tourT);if(!sm)sm=c;const k=.22;sm={x:sm.x+(c.x-sm.x)*k,y:sm.y+(c.y-sm.y)*k,z:sm.z+(c.z-sm.z)*k};Object.assign(cam,sm)}
-  scale=base()*cam.z;const hw=cv.width/2/scale,hh=cv.height/2/scale;cam.y=hh*2>=H?H/2:clamp(cam.y,hh,H-hh);if(cv.width<=cv.height)cam.x=hw*2>=W?W/2:clamp(cam.x,hw,W-hw)}
+function setCam(){scale=base()*cam.z;const hw=cv.width/2/scale,hh=cv.height/2/scale;cam.y=hh*2>=H?H/2:clamp(cam.y,hh,H-hh+150*dpr()/scale);if(cv.width<=cv.height)cam.x=hw*2>=W?W/2:clamp(cam.x,hw,W-hw)}
 let sheetX=0;
 function resize(){const d=Math.min(devicePixelRatio||1,3);const w=Math.min(innerWidth,Math.round(innerHeight*.62)); // wide screens get a tall sheet in the middle
-  cv.style.width=w+'px';cv.style.height=innerHeight+'px';cv.style.left=(sheetX=(innerWidth-w)/2)+'px';document.getElementById('bar').style.right=sheetX?sheetX+12+'px':'';
+  cv.style.width=w+'px';cv.style.height=innerHeight+'px';cv.style.left=(sheetX=(innerWidth-w)/2)+'px';document.getElementById('ui').style.cssText=`left:${sheetX}px;width:${w}px`;
   cv.width=Math.round(w*d);cv.height=Math.round(innerHeight*d);setCam();draw()}
 /* touch: drag to pan, pinch to zoom */
 const touches=new Map();let gest=null;
 const dpr=()=>cv.width/cv.clientWidth;
 function grab(){const a=[...touches.values()];if(!a.length){gest=null;return}const x=a.reduce((s,p)=>s+p.x,0)/a.length,y=a.reduce((s,p)=>s+p.y,0)/a.length,d=a.length>1?hyp(a[0].x-a[1].x,a[0].y-a[1].y):0;gest={x,y,d,cx:cam.x,cy:cam.y,z:cam.z,n:a.length}}
-function free(){if(mode!=='free'){mode='free';view.textContent='Tour'}}
 /* a finger on a ferry or helicopter picks it up; anywhere else moves the map */
 let held=null;const world=e=>[cam.x+((e.clientX-sheetX)*dpr()-cv.width/2)/scale,cam.y+(e.clientY*dpr()-cv.height/2)/scale];
+/* what a tap landed on */
+const reachOf=px=>px*dpr()/scale;
+function stationAt(x,y){let b=Math.max(5,reachOf(20)),k=null;for(const l of rails)for(const o of l.stops){const m=markAt(o),d=hyp(m[0]-x,m[1]-y);if(d<b){b=d;k=o}}return k}
+function fenceAt(x,y){let b=Math.max(4,reachOf(16)),k=null;for(const f of fences)for(let i=0;i<f.P.length-1;i++){const a=f.P[i],c=f.P[i+1],ux=c[0]-a[0],uy=c[1]-a[1],t=clamp(((x-a[0])*ux+(y-a[1])*uy)/(ux*ux+uy*uy||1),0,1),d=hyp(a[0]+ux*t-x,a[1]+uy*t-y);if(d<b){b=d;k=f}}return k}
+function trackAt(x,y){let b=Math.max(4.5,reachOf(11)),k=null;for(const l of rails)for(let i=8;i*SP<l.outL-8;i++){const d=hyp(l.x[i]-x,l.y[i]-y);if(d<b){b=d;k=l}}return k}
 function under(e){const[x,y]=world(e),reach=Math.max(17,26*dpr()/scale);let b=reach,k=null;for(const v of craft){const d=hyp(v.x-x,v.y-y);if(d<b){b=d;k=v}}return k}
 function carry(e){const[x,y]=world(e),v=held.v,ox=v.x,oy=v.y;let q=[x+held.dx,y+held.dy];q=v.kind==='boat'?riverAt(...toRiver(q[0],q[1])):[clamp(q[0],2,W-2),clamp(q[1],2,H-60)];
   v.x=q[0];v.y=q[1];const m=hyp(v.x-ox,v.y-oy);if(m>.3){face(v,v.x-ox,v.y-oy,Math.min(1,m/14));v.v=Math.min(60,v.v+m*6)}const c=v.cars[0];c.x=v.x;c.y=v.y;c.ux=v.ux;c.uy=v.uy;for(const p of v.riders)if(p&&p.st==='ride')[p.x,p.y]=seat(v,p.i);dirty=true}
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);
-  if(!held&&!touches.size){const v=under(e);if(v){free();const[x,y]=world(e);held={id:e.pointerId,v,dx:v.x-x,dy:v.y-y};letGo(v);v.st='held';v.v=0;dirty=true;cv.style.cursor='grabbing';return}}touches.set(e.pointerId,{x:(e.clientX-sheetX)*dpr(),y:e.clientY*dpr()});grab()});
-cv.addEventListener('pointermove',e=>{if(held&&held.id===e.pointerId)return carry(e);if(!touches.size&&e.pointerType==='mouse')cv.style.cursor=under(e)?'grab':'';if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:(e.clientX-sheetX)*dpr(),y:e.clientY*dpr()});const g=gest,a=[...touches.values()],x=a.reduce((s,p)=>s+p.x,0)/a.length,y=a.reduce((s,p)=>s+p.y,0)/a.length;
-  if(mode==='tour'&&hyp(x-g.x,y-g.y)<8&&a.length<2)return;free();
+const P2=e=>({x:(e.clientX-sheetX)*dpr(),y:e.clientY*dpr()});let tapStart=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const[x,y]=world(e);
+  if(tool&&!touches.size){drawing=[[x,y]];tapStart={x:e.clientX,y:e.clientY};touches.set(e.pointerId,P2(e));grab();return}
+  if(drawing){drawing=null;dirty=true}
+  if(!held&&!touches.size&&!stationAt(x,y)){const v=under(e);if(v){held={id:e.pointerId,v,dx:v.x-x,dy:v.y-y};letGo(v);v.st='held';v.v=0;dirty=true;cv.style.cursor='grabbing';return}}
+  if(held)return;tapStart=touches.size?null:{x:e.clientX,y:e.clientY,t:performance.now()};touches.set(e.pointerId,P2(e));grab()});
+cv.addEventListener('pointermove',e=>{if(held&&held.id===e.pointerId)return carry(e);if(!touches.size&&e.pointerType==='mouse'&&!tool)cv.style.cursor=under(e)?'grab':'';if(!touches.has(e.pointerId))return;touches.set(e.pointerId,P2(e));
+  if(drawing&&touches.size===1){const q=world(e),l=drawing[drawing.length-1];if(hyp(e.clientX-tapStart.x,e.clientY-tapStart.y)>9||drawing.length>1)if(hyp(q[0]-l[0],q[1]-l[1])>3){drawing.push(q);dirty=true}return}
+  if(tapStart&&touches.size===1&&hyp(e.clientX-tapStart.x,e.clientY-tapStart.y)<9)return;if(tapStart){tapStart=null;grab()}
+  const g=gest,a=[...touches.values()],x=a.reduce((s,p)=>s+p.x,0)/a.length,y=a.reduce((s,p)=>s+p.y,0)/a.length;
   const z=a.length>1&&g.d?clamp(g.z*hyp(a[0].x-a[1].x,a[0].y-a[1].y)/g.d,1,12):g.z,s0=base()*g.z,s1=base()*z;
-  cam.z=z;cam.x=g.cx+(g.x-cv.width/2)/s0-(x-cv.width/2)/s1;cam.y=g.cy+(g.y-cv.height/2)/s0-(y-cv.height/2)/s1;setCam();dirty=true});
-for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(held&&held.id===e.pointerId){putDown(held.v);held=null;cv.style.cursor='';dirty=true;return}touches.delete(e.pointerId);grab()});
-cv.addEventListener('wheel',e=>{e.preventDefault();free();const x=(e.clientX-sheetX)*dpr()-cv.width/2,y=e.clientY*dpr()-cv.height/2,s0=scale;cam.z=clamp(cam.z*Math.exp(-e.deltaY*.002),1,12);const s1=base()*cam.z;cam.x+=x/s0-x/s1;cam.y+=y/s0-y/s1;setCam();dirty=true},{passive:false});
-const view=document.getElementById('view'),pb=document.getElementById('pause');
-view.onclick=()=>{if(mode==='tour'){free();cam.x=195;cam.y=422;cam.z=1;setCam()}else{mode='tour';sm={...cam};view.textContent='Whole map'}dirty=true};
-let paused=false,dirty=true,last=0,acc=0;
-pb.onclick=()=>{paused=!paused;pb.textContent=paused?'Play':'Pause'};
-function advance(dt){const n=Math.max(1,Math.ceil(dt*24));for(let i=0;i<n;i++)step(dt/n);tourT+=dt;boil++;setCam();draw()}
-const WARM=(+new URLSearchParams(location.search).get('warm'))||8;for(let i=0;i<24*WARM;i++)step(1/24);T=0;     // let the city get going before the first frame
+  cam.z=z;cam.x=g.cx+(g.x-cv.width/2)/s0-(x-cv.width/2)/s1;cam.y=g.cy+(g.y-cv.height/2)/s0-(y-cv.height/2)/s1;setCam();zoomed();dirty=true});
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(held&&held.id===e.pointerId){putDown(held.v);held=null;cv.style.cursor='';dirty=true;return}
+  const only=touches.size===1&&touches.has(e.pointerId);
+  if(n==='pointerup'&&only){const[x,y]=world(e);if(drawing)place(drawing,x,y);else if(tapStart)tap(x,y)}
+  drawing=null;tapStart=null;touches.delete(e.pointerId);grab();dirty=true});
+cv.addEventListener('wheel',e=>{e.preventDefault();const x=(e.clientX-sheetX)*dpr()-cv.width/2,y=e.clientY*dpr()-cv.height/2,s0=scale;cam.z=clamp(cam.z*Math.exp(-e.deltaY*.002),1,12);const s1=base()*cam.z;cam.x+=x/s0-x/s1;cam.y+=y/s0-y/s1;setCam();zoomed();dirty=true},{passive:false});
+/* ---------- controls ---------- */
+const $=i=>document.getElementById(i);
+let hintT=0;function say(t,s=5){$('hint').textContent=t;$('hint').classList.toggle('on',!!t);hintT=s}
+const zoomed=()=>{$('whole').hidden=cam.z<1.05};
+$('whole').onclick=()=>{cam.x=195;cam.y=422;cam.z=1;setCam();zoomed();dirty=true};
+const TOOLS={close:'Closed to everyone. Tap a street, or drag a longer line.',nocars:'Police line: people walk through, cars turn back. Tap a street or drag.',nowalk:'Cars drive through, people find another way. Tap a street or drag.',gate:'Opens for 6 seconds, then shuts for 6. Tap a street or drag.'};
+function pick(t){tool=tool===t?null:t;for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===tool);cv.style.cursor=tool?'crosshair':'';say(tool?TOOLS[tool]:'',tool?60:0)}
+for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>pick(b.dataset.tool);
+function drop(f){fences.splice(fences.indexOf(f),1);layFences()}
+function place(P,x,y){if(P.length<3){const f=fenceAt(x,y);if(f){const same=f.type===tool;drop(f);if(same)return say('Removed.',2);fence(tool,f.P);return}
+    const q=span(x,y);if(!q)return say('Tap a street, not a building.',3);fence(tool,q);return}
+  const Q=[P[0]];for(const p of P)if(hyp(p[0]-Q[Q.length-1][0],p[1]-Q[Q.length-1][1])>5)Q.push(p);if(Q.length>1&&fence(tool,Q).cells.length===0){drop(fences[fences.length-1]);say('That line does not cross a street.',3)}}
+const SAY={pick:'Trains stop here and people get on.',drop:'Trains stop here and people get off.',skip:'Trains run straight past this stop.'};
+function tap(x,y){const o=stationAt(x,y);if(o){const next={pick:'drop',drop:o.mine?'gone':'skip',skip:'pick'}[o.mode];
+    if(o.mode==='pick'){o.mode=next;for(const p of people)if(p.stop===o&&(p.st==='walk'||p.st==='wait'))goal(p)}
+    if(next==='gone'){o.l.stops.splice(o.l.stops.indexOf(o),1);return say('Stop removed.',3)}
+    o.mode=next;if(next==='pick')aim(o);return say(SAY[next],3)}
+  const f=fenceAt(x,y);if(f){drop(f);return say('Removed.',2)}
+  const l=y<700&&trackAt(x,y);if(l){const n=station(l,x,y,'pick',true);aim(n);say('New stop. Tap it again to change it.',3)}}
+/* ---------- the clock: hidden until EVACUATE is pressed ---------- */
+let evac=false,left=300,speed=1,dirty=true,last=0,acc=0;
+const showClock=()=>{const t=Math.ceil(left);$('time').textContent=(t/60|0)+':'+String(t%60).padStart(2,'0')};
+function setSpeed(k){speed=k;for(const b of document.querySelectorAll('[data-speed]'))b.setAttribute('aria-pressed',b.dataset.speed==='2'?k>1:+b.dataset.speed===k);$('ff').textContent=k===4?'4×':'2×'}
+for(const b of document.querySelectorAll('[data-speed]'))b.onclick=()=>setSpeed(b.dataset.speed==='2'?(speed===2?4:2):+b.dataset.speed);
+let audio=null;
+function siren(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();const t=audio.currentTime,g=audio.createGain(),f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=1500;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+1.2);g.gain.setValueAtTime(.16,t+8);g.gain.linearRampToValueAtTime(0,t+11);f.connect(g);g.connect(audio.destination);
+  for(const d of[1,1.189]){const o=audio.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(170*d,t);for(let k=0;k<3;k++){o.frequency.linearRampToValueAtTime(470*d,t+k*3.6+1.8);o.frequency.linearRampToValueAtTime(250*d,t+k*3.6+3.6)}const a=audio.createGain();a.gain.value=.5;o.connect(a);a.connect(f);o.start(t);o.stop(t+11.2)}}catch(e){}}
+$('evacuate').onclick=()=>{evac=true;left=300;setSpeed(1);showClock();$('evacuate').hidden=true;$('clock').hidden=false;$('again').hidden=false;$('warn').classList.add('on');setTimeout(()=>$('warn').classList.remove('on'),6000);siren()};
+$('again').onclick=()=>{evac=false;setSpeed(1);$('evacuate').hidden=false;$('clock').hidden=true;$('again').hidden=true;$('warn').classList.remove('on');if(audio){audio.close();audio=null}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&tool)pick(tool);if(e.key===' '&&evac&&e.target.tagName!=='BUTTON'){e.preventDefault();setSpeed(speed?0:1)}});
+function advance(dt){refresh(3);if(dt){const n=Math.max(1,Math.ceil(dt*24-.01));for(let i=0;i<n;i++)step(dt/n);if(evac){const w=left;left=Math.max(0,left-dt);showClock();if(w>0&&!left)say('Time is up. The storm itself comes in the next build.',12)}}boil++;setCam();draw()}
+const WARM=(+new URLSearchParams(location.search).get('warm'))||6;for(let i=0;i<24*WARM;i++)step(1/24);T=0;     // let the city get going before the first frame
 addEventListener('resize',resize);resize();
-if(new URLSearchParams(location.search).has('film')){document.getElementById('bar').style.display='none';window.film=()=>advance(1/FPS)}
-else requestAnimationFrame(function f(now){const dt=Math.min(.25,(now-last)/1000);last=now;if(!paused)acc+=dt;
-  if(acc>=1/FPS){acc=Math.min(acc-1/FPS,1/FPS);advance(1/FPS);dirty=false}else if(dirty){draw();dirty=false}requestAnimationFrame(f)});
+say('Tap a station to change it. Drag a ferry or helicopter.',9);
+if(new URLSearchParams(location.search).has('film'))window.film=()=>advance(1/FPS);
+else requestAnimationFrame(function f(now){const dt=Math.min(.25,(now-last)/1000);last=now;acc+=dt;if(hintT>0&&(hintT-=dt)<=0)say('',0);
+  if(acc>=1/FPS){acc=Math.min(acc-1/FPS,1/FPS);advance(speed/FPS);dirty=false}else if(dirty){draw();dirty=false}requestAnimationFrame(f)});
 </script>
 </body>
 </html>

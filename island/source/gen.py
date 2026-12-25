@@ -13,19 +13,19 @@ def cat(P,closed=True,k=8):
             t=j/k;o.append(tuple(.5*(2*b[m]+(c[m]-a[m])*t+(2*a[m]-5*b[m]+4*c[m]-d[m])*t*t+(3*b[m]-a[m]-3*c[m]+d[m])*t**3) for m in(0,1)))
     if not closed:o.append(tuple(P[-1]))
     return o
-isl=Polygon(cat([(38,35),(50,31),(62,34),(71,44),(75,58),(78,75),(76,94),(78,112),(75,128),(68,142),(57,150),(46,151),(35,146),(28,134),(24,118),(25,100),(22,84),(23,66),(28,48)]))
-west=Polygon([(-70,57)]+cat([(-4,59),(5,67),(9,81),(11,97),(9,113),(13,129),(19,146),(26,160),(32,174),(35,192),(36,240)],False)+[(-70,240)])
-east=Polygon([(170,49)]+cat([(103,51),(96,62),(92,76),(91,92),(93,108),(91,124),(87,138),(80,152),(71,164),(66,178),(63,196),(62,240)],False)+[(170,240)])
+isl=Polygon(cat([(18,56),(30,54.6),(44,54.4),(57,54.4),(70,54.6),(82,56),(84.5,66),(81.5,82),(76.5,98),(70,114),(63,130),(57,144),(50,153),(43,146),(37,131),(30,114),(23.5,98),(18.5,82),(15.5,66)]))
+west=Polygon([(-70,59)]+cat([(-3,60),(4,66),(6,78),(9,90),(14,104),(19,118),(25,133),(31,147),(36,160),(40,175),(42,192),(42,240)],False)+[(-70,240)])
+east=Polygon([(170,58)]+cat([(103,59),(96,66),(94,78),(91,90),(86,104),(81,118),(75,133),(69,147),(64,160),(60,175),(58,192),(58,240)],False)+[(170,240)])
 # bent grid: the angle turns as you go down the island, the way old downtowns do
 inner=isl.buffer(-3.3)
 ring=LineString(list(isl.buffer(-2.1).simplify(.12).exterior.coords))
 def warp(u,v):
-    y=90+v;a=math.radians(-24+30*max(0,min(1,(y-52)/80)))
+    y=90+v;a=math.radians(-2+16*max(0,min(1,(y-62)/70)))
     return(50+u*math.cos(a)-0.0*v+(y-90)*-.03,y+u*math.sin(a))
 L=[]
 for i,u in enumerate(np.arange(-30,31,7.6)):L.append(LineString([warp(u+.8*math.sin(v*.05+i),v) for v in np.arange(-80,80,2)]))
 for j,v in enumerate(np.arange(-78,78,5.7)):L.append(LineString([warp(u,v+.5*math.sin(u*.12+j*1.7)) for u in np.arange(-40,41,2)]))
-bway=LineString(cat([(33,143),(40,122),(47,104),(53,86),(57,66),(56,44)],False))
+bway=LineString(cat([(47,149),(48,128),(44,108),(37,88),(30,70),(26,50)],False))
 L=[x.intersection(inner.buffer(1.25)) for x in L]
 ways=unary_union(L+[bway.intersection(isl.buffer(-2.0)),ring])
 polys=[p for p in polygonize(ways)]
@@ -58,7 +58,7 @@ net=unary_union([p.exterior for p in polys])
 net=linemerge(net) if net.geom_type!='LineString' else net
 edges=[list(g.coords) for g in net.geoms]
 # crossings
-cross=[('West Bridge',3,(22.5,79),(7.6,75.5)),('West Tunnel',4,(33,121),(8.6,120)),('East Tunnel',4,(68,71),(93,69)),('East Bridge',3,(77.6,113),(93.6,116))]
+cross=[('West Bridge',3,(16.4,69),(5,67.5)),('West Tunnel',4,(38,121),(20.5,121)),('East Tunnel',4,(76,72),(94.5,71)),('East Bridge',3,(68,116.5),(81.5,118))]
 nodes={}
 def nid(p):
     k=key(p)
@@ -81,8 +81,8 @@ def tri(poly):
     r=[np.array(poly.exterior.coords)[:-1]]+[np.array(i.coords)[:-1] for i in poly.interiors];v=np.vstack(r);return v,ear.triangulate_float64(v,np.cumsum([len(x) for x in r])).tolist()
 B=[]
 hw={}
-want=dict(hospital=[(41,62),(66,118)],school=[(66,60),(36,104),(56,136)],church=[(52,72),(41,126),(66,98)])
-parks=[(50,38),(66,143),(37,90)]
+want=dict(hospital=[(27,82),(61,116)],school=[(74,64),(38,112),(47,136)],church=[(46,66),(66,88),(56,126)])
+parks=[(62,60),(50,146),(34,96)]
 shapes=[]
 for p in polys:
     q=p.buffer(-.62)
@@ -105,18 +105,18 @@ for i,(p,q) in enumerate(shapes):
     v,t=tri(q);es=[j for j,e in enumerate(E) if e['t']<3 and p.boundary.buffer(.08).contains(LineString(e['p']).interpolate(.5,normalized=True))]
     c=q.representative_point() if not q.contains(q.centroid) else q.centroid
     B.append(dict(p=[[round(a,3),round(b,3)] for a,b in v.tolist()],t=t,k=kind.get(i,''),a=round(q.area,2),c=[round(c.x,2),round(c.y,2)],e=es))
-lines=[('Red','#C81E35',[(-34,106),(8,105),(25,101),(36,97),(42,91),(43,83),(49,77),(57,79),(61,88),(58,100),(55,113),(61,127),(80,134),(100,138),(134,141)]),
-('Blue','#1D56A5',[(-34,142),(12,141),(29,130),(37,116),(41,103),(47,94),(56,90),(66,86),(80,86),(134,88)]),
-('Yellow','#DDA71A',[(-34,91),(8,91),(27,86),(33,72),(36,57),(45,47),(56,50),(62,62),(60,75),(53,86),(47,98),(46,112),(51,128),(63,143),(82,154),(134,160)]),
-('Green','#0C8A4C',[(-34,163),(20,157),(35,143),(43,124),(50,105),(56,90),(63,72),(71,59),(92,58),(134,57)]),
-('Brown','#83552F',[(-34,120),(5,121),(28,111),(39,103),(50,96),(60,97),(69,105),(82,104),(134,103)])]
+lines=[('Red','#C81E35',[(-34,95),(4,94),(20,90),(31,85),(37,77),(45,71),(54,73),(58,82),(55,94),(50,105),(51,118),(61,128),(78,133),(100,136),(134,138)]),
+('Blue','#1D56A5',[(-34,131),(14,130),(28,123),(37,113),(42,103),(49,95),(59,89),(71,87),(84,89),(100,91),(134,92)]),
+('Yellow','#DDA71A',[(-34,82),(4,82),(17,79),(25,70),(36,63),(52,60),(65,63),(68,72),(60,83),(51,93),(45,105),(44,119),(49,133),(60,145),(80,154),(134,161)]),
+('Green','#0C8A4C',[(-34,154),(22,152),(37,143),(45,128),(48,111),(53,97),(61,84),(70,73),(80,63),(96,61),(134,61)]),
+('Brown','#83552F',[(-34,109),(8,109),(24,105),(36,100),(48,98),(59,100),(68,105),(82,107),(134,106)])]
 LN=[];ST=[]
 for n,c,P in lines:
     p=LineString(cat(P,False,14));g=p.intersection(isl.buffer(-3.5));g=max(g.geoms,key=lambda x:x.length) if g.geom_type!='LineString' else g
     s0=p.project(Point(g.coords[0]));s1=p.project(Point(g.coords[-1]));m=max(3,round((s1-s0)/16));LN.append((n,c,p,[s0+(s1-s0)*(k+.35)/(m-.3) for k in range(m)]))
 def near(s,p):return p.interpolate(s)
 # the junction: every line has a platform where the lines cross
-J=Point(52.5,91.5);stn=[dict(x=J.x,y=J.y,l=[])]
+J=Point(51,97);stn=[dict(x=J.x,y=J.y,l=[])]
 res=[]
 for n,c,p,S in LN:
     sj=p.project(J);stops=[(sj,0)] if p.interpolate(sj).distance(J)<7 else []

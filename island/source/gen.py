@@ -71,7 +71,7 @@ E=[]
 rb=ring.buffer(.35)
 for e in edges:
     ls=LineString(e);r=rb.contains(ls);b=bway.buffer(.6).intersection(ls).length>.7*ls.length
-    e=list(ls.simplify(.06).coords);E.append(dict(a=nid(e[0]),b=nid(e[-1]),p=e,t=2 if r else 1,h=1.05 if r else .95 if b else .74,n='Shore road' if r else 'Broad street' if b else 'Street'))
+    e=list(ls.simplify(.06).coords);E.append(dict(a=nid(e[0]),b=nid(e[-1]),p=e,t=2 if r else 1,h=1.2 if r else 1.15 if b else 1.0,n='Shore road' if r else 'Broad street' if b else 'Street'))
 for n,t,a,b in cross:
     k=min((p for p in deg if deg[p]>2),key=lambda p:math.hypot(p[0]-a[0],p[1]-a[1]));P=[k,((k[0]+b[0])/2,(k[1]+b[1])/2+(-.7 if t==3 else .9)),b]
     P=[tuple(q) for q in cat([P[0],P[1],P[2]],False,6)];E.append(dict(a=nid(P[0]),b=nid(P[-1]),p=P,t=t,h=1.15,n=n))
@@ -85,11 +85,11 @@ want=dict(hospital=[(27,82),(61,116)],school=[(74,64),(38,112),(47,136)],church=
 parks=[(62,60),(50,146),(34,96)]
 shapes=[]
 for p in polys:
-    q=p.buffer(-.62)
+    q=p.buffer(-.9)
     if q.geom_type!='Polygon':q=max(q.geoms,key=lambda g:g.area)
     # wider streets take more off
     for e in E:
-        if e['h']>.8 and e['t']<3:q=q.difference(LineString(e['p']).buffer(e['h']*.98))
+        if e['h']>.8 and e['t']<3:q=q.difference(LineString(e['p']).buffer(e['h']*.94))
     if q.geom_type!='Polygon':q=max(q.geoms,key=lambda g:g.area)
     q=q.buffer(-.25).buffer(.25)
     if q.is_empty or q.area<2:continue

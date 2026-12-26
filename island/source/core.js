@@ -8,7 +8,7 @@ const gauss=()=>Math.sqrt(-2*Math.log(1-rnd()*.999999))*Math.cos(TAU*rnd());
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const INK={black:hex('#17110F'),light:hex('#F6EEDD'),road:hex('#C9B48C'),car:hex('#3D3935'),bus:hex('#1F5FA8'),boat:hex('#14607F'),heli:hex('#9A1C5B'),lane:hex('#2D6470'),deck:[.93,.875,.775],gate:hex('#C77A12'),open:hex('#13874A'),shore:hex('#5E9088'),wall:hex('#4C7FAE'),wreck:hex('#8E867B'),red:hex('#B4182E'),drown:hex('#CFE0DC')};
 /* tuning */
-const K={people:4600,each:50,time:300,flood:165,room:.42,cross:.28,jam:1.1,crawl:.05,mix:.05,clear:.42,pier:46,rush:74,giveup:9,walk:1.5,run:3.9,crash:.045,trains:2,layover:11,cap:16,burst:1};
+const K={people:920,each:250,time:300,flood:160,room:1.7,cross:.5,jam:1.1,crawl:.06,mix:.06,clear:.42,pier:12,rush:19,giveup:12,walk:1.05,run:2.35,crash:.035,trains:2,layover:12,cap:8,burst:1};
 
 /* ---------- streets ---------- */
 const ne=MAP.edges.length,nn=MAP.nodes.length,ea=[],eb=[],ety=[],eh=[],en=[],eP=[],eC=[],eL=[],NX=MAP.nodes.map(p=>p[0]),NY=MAP.nodes.map(p=>p[1]);
@@ -16,7 +16,7 @@ MAP.edges.forEach(([a,b,t,h,n,P],i)=>{ea[i]=a;eb[i]=b;ety[i]=t;eh[i]=h;en[i]=n;e
 const adj=Array.from({length:nn},()=>[]);for(let i=0;i<ne;i++){adj[ea[i]].push(i);adj[eb[i]].push(i)}
 const isX=i=>ety[i]>2,crossings=[];for(let i=0;i<ne;i++)if(isX(i))crossings.push(i);
 const isExit=new Uint8Array(nn);for(const i of crossings)isExit[eb[i]]=1;
-const area=eL.map((l,i)=>Math.max(5,l*eh[i]*2/K.room*(isX(i)?K.cross:1)));
+const area=eL.map((l,i)=>Math.max(isX(i)?6:4,l*eh[i]*2/K.room*(isX(i)?K.cross:1)));
 const shut=new Uint8Array(ne),gateOf=new Map(),wet=new Uint8Array(ne),tmp={},FK={close:3,nocars:2,nowalk:1};
 const other=(e,n)=>ea[e]===n?eb[e]:ea[e];
 function at(e,s,o){const P=eP[e],C=eC[e];let k=0;while(k<P.length-2&&s>C[k+1])k++;const L=C[k+1]-C[k]||1;o.ux=(P[k+1][0]-P[k][0])/L;o.uy=(P[k+1][1]-P[k][1])/L;o.x=P[k][0]+o.ux*(s-C[k]);o.y=P[k][1]+o.uy*(s-C[k]);return o}
@@ -42,7 +42,7 @@ const lp=(l,s,o)=>{const u=clamp(s/l.len*l.m,0,l.m-.001),i=u|0,f=u-i;o.x=l.x[i]+
 for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){const a=lines[i],b=lines[j];for(let p=0;p<a.m;p++)for(let q=0;q<b.m;q++){const A=a.x[p],B=a.y[p],C=b.x[q],D=b.y[q];if(Math.abs(A-C)>1.3||Math.abs(B-D)>1.3)continue;const rx=a.x[p+1]-A,ry=a.y[p+1]-B,sx=b.x[q+1]-C,sy=b.y[q+1]-D,z=rx*sy-ry*sx;if(Math.abs(z)<.03)continue;const t=((C-A)*sy-(D-B)*sx)/z,v=((C-A)*ry-(D-B)*rx)/z;if(t<0||t>=1||v<0||v>=1)continue;
   const sa=(p+t)*a.len/a.m,sb=(q+v)*b.len/b.m,lock={by:null},sn=clamp(Math.abs(z)/.36,.35,1);a.X.push({s:sa,o:b,os:sb,lock,sn,ax:0,ay:0,vx:0,vy:0,gap:0});b.X.push({s:sb,o:a,os:sa,lock,sn,ax:0,ay:0,vx:0,vy:0,gap:0})}}
 let cam={x:W/2,y:H/2,z:1},scale=1,boil=0,cssu=4;const cv=$('c'),dpr=()=>cv.width/cv.clientWidth,px=n=>n/cssu;
-const Z={};function sizes(){const g=Math.sqrt(clamp(cam.z,1,6));Z.dot=px(1.55*g);Z.carL=px(7*g);Z.carW=px(3.7*g);Z.tL=px(13*g);Z.tW=px(7.6*g);Z.tG=Z.tL*.14;Z.line=px(2.9*g);Z.gauge=px(8.6*g);Z.boat=px(19*g);Z.heli=px(23*g);Z.st=px(5.2*g)}
+const Z={};function sizes(){const g=Math.sqrt(clamp(cam.z,1,6));Z.dot=px(2.75*g);Z.carL=px(7*g);Z.carW=px(3.7*g);Z.tL=px(13*g);Z.tW=px(7.6*g);Z.tG=Z.tL*.14;Z.line=px(2.9*g);Z.gauge=px(8.6*g);Z.boat=px(19*g);Z.heli=px(23*g);Z.st=px(5.2*g)}
 const CARS=4,trainLen=()=>CARS*(Z.tL+Z.tG)-Z.tG,track=back=>(back?-.5:.5)*Z.gauge;
 const trains=[];for(const l of lines)for(let k=0;k<K.trains;k++){const t={l,u:(k+.25)/K.trains*2*l.len,v:0,dwell:0,last:null,cars:[],riders:[],wait:0};trains.push(t);l.trains.push(t)}
 const tpos=t=>t.u<t.l.len?{s:t.u,d:1}:{s:2*t.l.len-t.u,d:-1};
@@ -59,7 +59,7 @@ function moveTrain(t,dt){if(t.lost)return;const l=t.l,L=l.len,p=tpos(t),len=trai
   for(const x of l.X){const d=(x.s-p.s)*p.d;if(d<-len-Z.tW*2){if(x.lock.by===t)x.lock.by=null}else if(d>0&&d<len*.7+2){if(!x.lock.by||x.lock.by===t||x.lock.by.lost||x.lock.by.v<.3&&t.wait>2||t.wait>4){if(x.lock.by!==t){x.lock.by=t;t.wait=0}}else{const g=d-Z.tW*1.6;if(g<lim&&g>-.3){lim=Math.max(0,g);stop=null}}}}
   /* turn back before running into the water */
   if(evac&&front>0){lp(l,p.s+p.d*7,q0);lp(l,p.s,q1);if(q0.y<front+2&&q0.y<q1.y&&onLand(q0.x,q0.y)===1){t.u=2*L-t.u;t.v=0;t.last=null;for(const x of l.X)if(x.lock.by===t)x.lock.by=null;return}}
-  const vt=Math.min(evac?12:9,Math.sqrt(2*20*Math.max(0,lim)));t.v+=clamp(vt-t.v,-90*dt,18*dt);if(lim<.03&&!stop)t.v=0;t.wait=t.v<.2?t.wait+dt:Math.max(0,t.wait-dt);const u0=t.u;t.u+=t.v*dt;
+  const vt=Math.min(evac?8:6.5,Math.sqrt(2*20*Math.max(0,lim)));t.v+=clamp(vt-t.v,-90*dt,18*dt);if(lim<.03&&!stop)t.v=0;t.wait=t.v<.2?t.wait+dt:Math.max(0,t.wait-dt);const u0=t.u;t.u+=t.v*dt;
   if(stop&&lim-t.v*dt<=.06){t.last=stop;t.v=0;t.dwell=evac?1.5:1.2;const st=stop.st;
     if(!evac)for(let i=0;i<t.riders.length;i++){const r=t.riders[i];if(r&&--r.hops<=0){t.riders[i]=null;r.x=st.x;r.y=st.y;r.at=null;goInside(r,st.node,rand(.2,2))}}
     if(st.q)for(const a of people)if(a.st==='wait'&&a.at===st){let k=0;while(k<K.cap&&t.riders[k])k++;if(k>=K.cap)break;t.riders[k]=a;a.st='ride';a.t=t;a.k=k;a.hops=1+(rnd()*4|0);st.q--}}
@@ -91,7 +91,7 @@ function measure(P){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+hyp(P[i
 function routeOf(v,pts){let P=[];if(v.kind==='boat'){for(let i=0;i<pts.length-1;i++){const s=sail(...pts[i],...pts[i+1]);P.push(...(i?s.slice(1):s))}P=resample(P,NP)}else{for(let i=0;i<pts.length-1;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c=pts[i+1],d=pts[Math.min(pts.length-1,i+2)];for(let k=0;k<12;k++){const t=k/12;P.push([0,1].map(m=>.5*(2*b[m]+(c[m]-a[m])*t+(2*a[m]-5*b[m]+4*c[m]-d[m])*t*t+(3*b[m]-a[m]-3*c[m]+d[m])*t**3)))}}P.push(pts[pts.length-1]);P=resample(P,NP)}
   for(let r=0;r<(v.kind==='boat'?4:1);r++)P=P.map((p,i)=>{if(!i||i===P.length-1)return p;const q=[(P[i-1][0]+2*p[0]+P[i+1][0])/4,(P[i-1][1]+2*p[1]+P[i+1][1])/4];return v.kind==='boat'&&onLand(...q)?p:q});return measure(resample(P,NP))}
 function lay(v){v.path=routeOf(v,[v.A,...v.via,v.B]);if(!v.show)v.show=v.path.map(p=>[p[0],p[1],0,0]);const n=nearNode(...v.A);v.pick={board:true,node:n,q:v.pick?v.pick.q:0};v.side=onLand(...v.B)||(v.B[0]<50?2:3)}
-function addCraft(kind,A,B,f){const v={kind,cap:kind==='boat'?30:8,A:kind==='boat'?nearCoast(0,...A):A,B:kind==='boat'?nearCoast(1,...B):B,via:[],riders:[],ux:1,uy:0,v:0,st:'go',to:'b',s:0,big:1};lay(v);v.leg=v.path;v.s=f*v.path.len;v.x=v.A[0];v.y=v.A[1];craft.push(v);return v}
+function addCraft(kind,A,B,f){const v={kind,cap:kind==='boat'?8:3,A:kind==='boat'?nearCoast(0,...A):A,B:kind==='boat'?nearCoast(1,...B):B,via:[],riders:[],ux:1,uy:0,v:0,st:'go',to:'b',s:0,big:1};lay(v);v.leg=v.path;v.s=f*v.path.len;v.x=v.A[0];v.y=v.A[1];craft.push(v);return v}
 addCraft('boat',[21,90],[14,108],.3);addCraft('boat',[38,134],[30,146],.6);addCraft('boat',[79,90],[87,106],.2);addCraft('boat',[62,134],[71,146],.5);
 addCraft('heli',[44,70],[2,92],.4);addCraft('heli',[60,122],[99,124],.7);
 const rev=P=>measure(P.slice().reverse().map(p=>[p[0],p[1]]));
@@ -100,8 +100,8 @@ function turn(v,dx,dy,k){const m=hyp(dx,dy);if(m<1e-4)return;let x=v.ux+(dx/m-v.
 function moveCraft(v,dt){if(v.st==='sink'){v.w-=dt;v.big*=1-dt*.7;return}
   if(v.st==='load'){v.w-=dt;v.v=0;if(v.to==='a'&&!(evac&&v.full)&&v.pick.q&&v.riders.length<v.cap)for(const p of people)if(p.st==='wait'&&p.at.board&&p.at.node===v.pick.node){p.at.q--;p.st='fly';v.riders.push(p);if(v.riders.length>=v.cap)break}
     if(evac&&v.full&&v.to==='a'&&v.riders.length<v.cap*.7)return; /* mobbed: it can't load and can't leave */
-    if(v.w<0&&!(evac&&v.to==='a'&&v.riders.length<3&&v.w>-8&&!v.full))send(v,v.to==='a'?'b':'a');return}
-  const P=v.leg,left2=P.len-v.s,top=v.kind==='boat'?(evac?7:4.5):(evac?15:10);v.v+=clamp(Math.min(top,Math.sqrt(2*7*Math.max(0,left2))+.5)-v.v,-25*dt,6*dt);v.s=Math.min(P.len,v.s+v.v*dt);let i=0;while(i<P.length-2&&P.L[i+1]<v.s)i++;const f=(v.s-P.L[i])/((P.L[i+1]-P.L[i])||1),a=P[i],b=P[i+1];v.x=a[0]+(b[0]-a[0])*f;v.y=a[1]+(b[1]-a[1])*f;turn(v,b[0]-a[0],b[1]-a[1],Math.min(1,dt*5));
+    if(v.w<0&&!(evac&&v.to==='a'&&v.riders.length<2&&v.w>-8&&!v.full))send(v,v.to==='a'?'b':'a');return}
+  const P=v.leg,left2=P.len-v.s,top=v.kind==='boat'?(evac?5.4:3.6):(evac?9.5:7);v.v+=clamp(Math.min(top,Math.sqrt(2*7*Math.max(0,left2))+.5)-v.v,-25*dt,6*dt);v.s=Math.min(P.len,v.s+v.v*dt);let i=0;while(i<P.length-2&&P.L[i+1]<v.s)i++;const f=(v.s-P.L[i])/((P.L[i+1]-P.L[i])||1),a=P[i],b=P[i+1];v.x=a[0]+(b[0]-a[0])*f;v.y=a[1]+(b[1]-a[1])*f;turn(v,b[0]-a[0],b[1]-a[1],Math.min(1,dt*5));
   if(left2<.08){if(v.to==='b'){for(const p of v.riders){if(evac){p.x=v.x;p.y=v.y;freed(p,v.kind)}else goInside(p,homes[rnd()*homes.length|0].node,rand(3,9))}v.riders=[]}v[v.to==='a'?'ghostA':'ghostB']=0;v.st='load';v.w=v.to==='a'?2.4:1.1}}
 /* the route on screen swings after the real one, like a noodle */
 function noodles(dt){let mv=false;for(const v of craft){const S=v.show,n=S.length;for(let r=0;r<2;r++){const h=dt/2;for(let i=0;i<n;i++){const p=S[i],t=v.path[i],a=S[Math.max(0,i-1)],b=S[Math.min(n-1,i+1)],e=i===0||i===n-1?260:70;p[2]+=((t[0]-p[0])*e+((a[0]+b[0])/2-p[0])*160-p[2]*7)*h;p[3]+=((t[1]-p[1])*e+((a[1]+b[1])/2-p[1])*160-p[3]*7)*h}for(const p of S){p[0]+=p[2]*h;p[1]+=p[3]*h;if(hyp(p[2],p[3])>.25)mv=true}}}return mv}
@@ -113,85 +113,122 @@ const allD=new Float64Array(nn),allN=new Int32Array(nn),onD=new Float64Array(nn)
 for(const b of blocks){let c=0;b.node=-1;for(const e of b.e)if(rnd()<1/++c)b.node=ea[e];if(b.node<0)b.node=nearNode(...b.c)}
 const streetE=[];for(let i=0;i<ne;i++)if(!isX(i))streetE.push(i);
 const newP=(x,y)=>({r:rand(.88,1.14),k0:rnd(),sp:rand(.78,1.24),side:rnd()<.5?1:-1,lat:rand(.15,.85),x,y,st:'in',w:0,n:0,wild:0});
-function goInside(p,n,w){p.st='in';p.n=n;p.w=w;p.path=null;p.e=undefined}
-function stroll(p,n){p.n=n;p.path=null;p.pi=0;p.at=null;const r=rnd();let goal=-1;if(r<.22){let b=1e9,s=null;for(const q of stations)if(q.L.some(k=>k.on)){const d=hyp(q.x-NX[n],q.y-NY[n])+rnd()*22;if(d<b){b=d;s=q}}if(s){goal=s.node;p.at=s}}else if(r<.29){const v=craft[rnd()*craft.length|0];goal=v.pick.node;p.at=v.pick}
-  if(goal<0){for(let k=0;k<6;k++){const e=streetE[rnd()*streetE.length|0];if(hyp(NX[ea[e]]-NX[n],NY[ea[e]]-NY[n])<34){goal=ea[e];break}}}if(goal<0||goal===n){p.at=null;goInside(p,n,1);return}const P=way(n,goal,1);if(!P||!P.length){p.at=null;goInside(p,n,2);return}p.path=P;p.pi=0;stepOn(p,n)}
+const unmark=p=>{p.ord=p.grp=null;p.halt=0};
+function goInside(p,n,w){unmark(p);p.st='in';p.n=n;p.w=w;p.path=null;p.e=undefined}
+function stroll(p,n){if(p.ord)return follow(p,n);p.n=n;p.path=null;p.pi=0;p.at=null;const g=p.g;if(g&&g.n===n&&g.P&&T-g.t<8&&!(shut[g.P[0]]&1)){p.path=g.P;p.at=g.a;stepOn(p,n);return}const r=rnd();let goal=-1;if(r<.22){let b=1e9,s=null;for(const q of stations)if(q.L.some(k=>k.on)){const d=hyp(q.x-NX[n],q.y-NY[n])+rnd()*22;if(d<b){b=d;s=q}}if(s){goal=s.node;p.at=s}}else if(r<.29){const v=craft[rnd()*craft.length|0];goal=v.pick.node;p.at=v.pick}
+  if(goal<0){for(let k=0;k<6;k++){const e=streetE[rnd()*streetE.length|0];if(hyp(NX[ea[e]]-NX[n],NY[ea[e]]-NY[n])<34){goal=ea[e];break}}}if(goal<0||goal===n){p.at=null;goInside(p,n,1);return}const P=way(n,goal,1);if(!P||!P.length){p.at=null;goInside(p,n,2);return}p.path=P;p.pi=0;if(g)Object.assign(g,{n,P,a:p.at,t:T});stepOn(p,n)}
 function stepOn(p,n){p.n=n;const e=p.path[p.pi];if(e===undefined){if(p.at)waitAt(p,p.at,n);else goInside(p,n,rand(1,7));return}if(shut[e]&1){stroll(p,n);return}p.pi++;setE(p,e,n)}
 function setE(p,e,n){if(p.st==='walk'&&p.e!==undefined&&cntP[p.e])cntP[p.e]--;cntP[e]++;p.e=e;p.d=ea[e]===n?1:0;p.s=0;p.st='walk';p.hold=0}
-function queueSpot(p){const A=adj[p.n].filter(e=>!isX(e)),e=A[rnd()*A.length|0];if(e===undefined){p.tx=NX[p.n];p.ty=NY[p.n];return}const s=rnd()*Math.min(eL[e],.8+p.at.q*.09),o=at(e,ea[e]===p.n?s:eL[e]-s,tmp),w=(rnd()*2-1)*eh[e]*.85;p.tx=o.x-o.uy*w;p.ty=o.y+o.ux*w}
+function queueSpot(p){const A=adj[p.n].filter(e=>!isX(e)),e=A[rnd()*A.length|0];if(e===undefined){p.tx=NX[p.n];p.ty=NY[p.n];return}const s=rnd()*Math.min(eL[e],.8+p.at.q*.42),o=at(e,ea[e]===p.n?s:eL[e]-s,tmp),w=(rnd()*2-1)*eh[e]*.85;p.tx=o.x-o.uy*w;p.ty=o.y+o.ux*w}
 function waitAt(p,o,n){p.st='wait';p.at=o;p.n=n;p.w=evac?rand(18,45):rand(15,40);o.q++;queueSpot(p)}
 /* what everyone wants once the siren goes: the nearest way off. They know nothing about the crowds ahead */
 function fields(){const ex=[];for(let i=0;i<nn;i++)if(isExit[i])ex.push([i,0]);const S=ex.slice();for(const v of craft)if(v.st!=='sink'&&NY[v.pick.node]>front)S.push([v.pick.node,9]);for(const s of stations)if(s.y>front+4&&s.L.some(q=>q.on))S.push([s.node,12]);
   const c=e=>eL[e]*(eh[e]>.8&&!isX(e)?.8:1)+(gateOf.has(e)?1:0);spread(allD,allN,S,1,c);spread(onD,onN,ex,1,c);spread(carD,carN,ex,2)}
-const dens=e=>(cntP[e]+(isX(e)?0:cntC[e]*2.2))/area[e];
-const mixed=e=>cntP[e]>5&&cntC[e]>.9,flow=new Float32Array(ne);
+const dens=e=>(cntP[e]+(isX(e)?0:cntC[e]*.7))/area[e];
+const mixed=e=>cntP[e]>1&&cntC[e]>.9,flow=new Float32Array(ne);
 /* wrecks are towed off a crossing that is closed to cars */
 let tow=0;function towing(dt){if((tow-=dt)>0)return;tow=1.6;for(const e of crossings)if(shut[e]&2){const i=cars.findIndex(c=>c.e===e&&(c.st==='wreck'||c.st==='go'&&c.v<.6));if(i>=0){const k=cars[i];if(k.st==='go')wreck(k);cars.splice(i,1)}}}
 /* tell the player what is wrong and what fixes it */
-const told={};let quiet=6;function coach(dt){quiet-=dt;for(const e of crossings){const j=mixed(e);flow[e]=clamp(flow[e]+(j?dt:-dt*2),0,3);if(quiet<0&&flow[e]>2.5&&!wet[e]&&!told[e]){told[e]=1;quiet=9;say(`Cars and people are jamming the ${en[e].toLowerCase()}. Tap No cars, then tap it.`,7)}if(told[e]===1&&shut[e]&3&&!cntC[e]&&cntP[e]>5){told[e]=2;if(quiet<4){quiet=7;say(`The ${en[e].toLowerCase()} is moving.`,3)}}}}
-function count(){cntP.fill(0);cntC.fill(0);cntS.fill(0);for(const p of people)if(p.st==='walk'){cntP[p.e]++;if(p.slow)cntS[p.e]++}for(const c of cars)if(c.st!=='out')cntC[c.e]+=c.st==='wreck'?(isX(c.e)?1.4:c.aside>=1?.4:1.2):c.bus?2:1}
-function flee(p,n){p.n=n;p.path=null;if(isExit[n]){p.x=NX[n];p.y=NY[n];freed(p,en[adj[n][0]].toLowerCase());return}
+const told={};let quiet=6;function coach(dt){quiet-=dt;for(const e of crossings){const j=mixed(e);flow[e]=clamp(flow[e]+(j?dt:-dt*2),0,3);if(quiet<0&&flow[e]>2.5&&!wet[e]&&!told[e]){told[e]=1;quiet=9;say(`Cars and people are jamming the ${en[e].toLowerCase()}. Tap No cars, then tap it.`,7)}if(told[e]===1&&shut[e]&3&&!cntC[e]&&cntP[e]>1){told[e]=2;if(quiet<4){quiet=7;say(`The ${en[e].toLowerCase()} is moving.`,3)}}}}
+function count(){cntP.fill(0);cntC.fill(0);cntS.fill(0);for(const p of people)if(p.st==='walk'){cntP[p.e]++;if(p.slow)cntS[p.e]++}for(const c of cars)if(c.st!=='out'&&c.st!=='home')cntC[c.e]+=c.st==='wreck'?(isX(c.e)?1.4:c.aside>=1?.4:1.2):c.bus?2:1}
+/* people travel in clumps: the first one to a corner chooses, the rest follow */
+function flee(p,n){if(p.ord)return follow(p,n);const g=p.g;if(g&&!isExit[n]&&g.n===n&&T-g.t<9){if(g.at){if(g.at.q<24){waitAt(p,g.at,n);return}}else if(g.e>=0&&!wet[g.e]&&!(shut[g.e]&1)){p.path=null;p.n=n;if(dens(g.e)>K.jam*1.5&&p.st==='walk'){p.hold=1;return}p.wild=g.w;setE(p,g.e,n);return}}
+  fleeOne(p,n);if(g){if(p.st==='walk'&&!p.hold)Object.assign(g,{n,e:p.e,at:null,t:T,w:p.wild});else if(p.st==='wait')Object.assign(g,{n,e:-1,at:p.at,t:T})}}
+function fleeOne(p,n){p.n=n;p.path=null;if(isExit[n]){p.x=NX[n];p.y=NY[n];freed(p,en[adj[n][0]].toLowerCase());return}
   /* blind panic: run anywhere */
   if(p.wild>0){p.wild--;const A=adj[n].filter(e=>!(shut[e]&1)&&!wet[e]&&!isX(e)&&dens(e)<K.jam);if(A.length){setE(p,A[rnd()*A.length|0],n);return}}
-  if(!p.walks||onD[n]>1e8){for(const s of stations)if(s.node===n&&s.y>front+4&&s.q<150&&s.L.some(q=>q.on)&&(allN[n]<0||rnd()<.45)){waitAt(p,s,n);return}for(const v of craft)if(v.pick.node===n&&v.st!=='sink'&&(allN[n]<0||rnd()<.6)){waitAt(p,v.pick,n);return}}
+  if(!p.walks||onD[n]>1e8){for(const s of stations)if(s.node===n&&s.y>front+4&&s.q<24&&s.L.some(q=>q.on)&&(allN[n]<0||rnd()<.45)){waitAt(p,s,n);return}for(const v of craft)if(v.pick.node===n&&v.st!=='sink'&&(allN[n]<0||rnd()<.6)){waitAt(p,v.pick,n);return}}
   const only=p.walks&&onD[n]<1e8,D=only?onD:allD,N=only?onN:allN;let e=N[n];if(e<0){p.st='mill';p.w=rand(.4,1.4);p.wild=rnd()<.5?3:0;return}
   if(rnd()<.25||dens(e)>K.jam)for(const a of adj[n])if(a!==e&&!(shut[a]&1)&&!wet[a]&&D[other(a,n)]+eL[a]*.3<D[n]&&rnd()<.6)e=a;
   if(dens(e)>K.jam&&p.st==='walk'&&(isX(e)||rnd()>.02)){p.hold=1;if(rnd()<.004)p.wild=4;return}
   setE(p,e,n)}
-function freed(p,how){p.st='out';p.at=null;p.t=null;safe++;tally[how]=(tally[how]||0)+1;if(how==='train'){p.st='gone';return}ashoreGrid(p)}
-function lose(p){if(p.st==='wait'&&p.at)p.at.q--;p.at=null;p.st='swim';p.w=rand(3,9);lost++}
+function freed(p,how){unmark(p);p.st='out';p.at=null;p.t=null;safe++;tally[how]=(tally[how]||0)+1;if(how==='train'){p.st='gone';return}ashoreGrid(p)}
+function lose(p){unmark(p);if(p.st==='wait'&&p.at)p.at.q--;p.at=null;p.st='swim';p.w=rand(3,9);lost++}
 /* the shores are left blank, but people spread through them as if their streets were there */
 const BU=8.5,BV=4.6,gA=[0,0,.16,-.14],gp=(k,i,j)=>{const c=Math.cos(gA[k]),s=Math.sin(gA[k]);return[i*BU*c-j*BV*s,i*BU*s+j*BV*c]};
 function ashoreGrid(o){const k=o.k2=o.x<50?2:3,c=Math.cos(gA[k]),s=Math.sin(gA[k]),i0=Math.round((o.x*c+o.y*s)/BU),j0=Math.round((-o.x*s+o.y*c)/BV);let b=1e9;o.gi=i0;o.gj=j0;for(let i=-2;i<=2;i++)for(let j=-3;j<=3;j++){const[x,y]=gp(k,i0+i,j0+j);if(onLand(x,y)===k){const d=hyp(x-o.x,y-o.y);if(d<b){b=d;o.gi=i0+i;o.gj=j0+j}}}o.di=0;o.dj=1;o.ns=rnd()<.42?-1:1;o.go=rand(.25,.65);o.lx=(rnd()<.5?-1:1)*rand(.1,.6)}
 function roam(o,dt,v){const k=o.k2,w=k===2?-1:1;let[tx,ty]=gp(k,o.gi,o.gj);if(o.dj)tx+=o.lx;else ty+=o.lx;const dx=tx-o.x,dy=ty-o.y,m=hyp(dx,dy),go=v*dt;if(m>go+.03){o.x+=dx/m*go;o.y+=dy/m*go;return m}
   o.x=tx;o.y=ty;const okk=(i,j)=>{const[x,y]=gp(k,i,j);return x<-22||x>122||y>214||onLand(x,y)===k};let di=0,dj=0;if(rnd()<o.go)di=w;else dj=o.ns;if(!okk(o.gi+di,o.gj+dj)){di=0;dj=o.ns;if(!okk(o.gi,o.gj+dj)){o.ns=-o.ns;dj=0;di=w}}o.di=di;o.dj=dj;o.gi+=di;o.gj+=dj}
-function fillCity(){for(let i=0;i<620;i++){const e=streetE[rnd()*streetE.length|0],p=newP(NX[ea[e]],NY[ea[e]]);people.push(p);p.fresh=1;stroll(p,ea[e]);if(p.st==='walk')p.s=rnd()*eL[p.e]}
-  for(let i=0;i<170;i++){const e=streetE[rnd()*streetE.length|0],c={bus:i%12===0,v:0,w:0,tone:rnd(),x:0,y:0,ux:1,uy:0,sp:rand(.85,1.15),fresh:1,k:i%12===0?16:4,st:'go',path:[],pi:0};cars.push(c);c.e=e;c.d=rnd()<.5?1:0;c.s=rnd()*eL[e]}
-  let n=K.people-people.length-cars.reduce((a,c)=>a+c.k,0);const big2=homes.filter(b=>b.k),plain=homes.filter(b=>!b.k),want={hospital:330,school:260,church:110};for(const b of big2){b.n=want[b.k];n-=b.n}const A=plain.reduce((a,b)=>a+b.a*(.6+b.shade),0);let used=0;for(const b of plain){b.n=Math.floor(n*b.a*(.6+b.shade)/A);used+=b.n}plain[0].n+=n-used;for(const b of homes)b.n0=b.n;goal0=K.people}
+function fillCity(){for(let i=0;i<46;i++){const e=streetE[rnd()*streetE.length|0],g={n:-1},sp=rand(.85,1.15),f=rnd();for(let k=0;k<3;k++){const p=newP(NX[ea[e]],NY[ea[e]]);p.g=g;p.sp=sp;p.side=k&1?1:-1;people.push(p);p.fresh=1;stroll(p,ea[e]);if(p.st==='walk')p.s=clamp(f*eL[p.e]+k*.9,0,eL[p.e])}}
+  for(let i=0;i<46;i++){const e=streetE[rnd()*streetE.length|0],c={bus:i%12===0,v:0,w:0,tone:rnd(),x:0,y:0,ux:1,uy:0,sp:rand(.85,1.15),fresh:1,k:i%12===0?3:1,st:'go',path:[],pi:0};cars.push(c);c.e=e;c.d=rnd()<.5?1:0;c.s=rnd()*eL[e]}
+  let n=K.people-people.length-cars.reduce((a,c)=>a+c.k,0);const big2=homes.filter(b=>b.k),plain=homes.filter(b=>!b.k),want={hospital:64,school:50,church:20};for(const b of big2){b.n=want[b.k];n-=b.n}const A=plain.reduce((a,b)=>a+b.a*(.6+b.shade),0);let used=0;for(const b of plain){b.n=Math.floor(n*b.a*(.6+b.shade)/A);used+=b.n}plain[0].n+=n-used;for(const b of homes){b.n0=b.n;for(let t=K.flood;t>0;t-=.5)if(fY(t)>b.y0-1){b.hit=t;break}}goal0=K.people}
 
 /* ---------- the evacuation ---------- */
 const fY=t=>{const k=clamp((K.flood-t)/K.flood,0,1);return k<=0?-9:50+106*k+3.2*Math.sin(k*42)+1.6*Math.sin(k*97)};
 const trouble=[];
-function startEvac(){evac=true;evT=0;alarm=1;shake=1;count();fields();for(const p of people){p.wild=1+(rnd()*3|0);p.path=null;if(p.st==='in')p.w=rand(0,1.5);else if(p.st==='wait')p.w=rand(1,20);else if(p.st==='walk')p.at=null}for(const c of cars)c.w=0;for(const b of homes){b.next=rand(0,1.2);b.rate=b.k==='hospital'?2.6:b.k==='school'?5:b.k?0:b.n/rand(18,95)}}
+/* shelter in place: nobody leaves a covered block until you rub the colour off it */
+let shelter=false,nag=-99;const pip=(P,x,y)=>{let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])r=!r;return r};
+const toPoly=(P,x,y)=>{if(pip(P,x,y))return 0;let b=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){const dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1],t=clamp(((x-P[j][0])*dx+(y-P[j][1])*dy)/(dx*dx+dy*dy||1),0,1);b=Math.min(b,hyp(P[j][0]+dx*t-x,P[j][1]+dy*t-y))}return b};
+for(const b of blocks){b.held=false;b.tr=1e3;b.tx=b.c[0];b.ty=b.c[1];b.cars=[];b.back=0;b.wait=0;b.hit=0}
+const nearHome=(x,y)=>{let d=1e9,r=homes[0];for(const b of homes){if(b.gone)continue;const q=hyp(b.c[0]-x,b.c[1]-y)-Math.sqrt(b.a)*.5;if(q<d){d=q;r=b}}return r};
+function goHome(o){const b=nearHome(o.x,o.y);o.st='home';o.hb=b;o.path=[];o.e=o.car?o.e:undefined;let f=0;while(f<1&&!pip(b.p,o.x+(b.c[0]-o.x)*f,o.y+(b.c[1]-o.y)*f))f+=.1;f=Math.min(1,f+.1);o.tx=o.x+(b.c[0]-o.x)*f;o.ty=o.y+(b.c[1]-o.y)*f}
+const homeward=(o,dt,v)=>{const dx=o.tx-o.x,dy=o.ty-o.y,m=hyp(dx,dy);if(m<=v*dt+.05)return true;o.x+=dx/m*v*dt;o.y+=dy/m*v*dt;return false};
+function setShelter(on){shelter=on;if(on){for(const b of homes)if(!b.gone){b.held=true;b.tr=-1;b.broke=0}
+    for(const p of people)if(!p.grp&&(p.st==='walk'&&!isX(p.e)||p.st==='mill'||p.st==='wait'&&!evac)){if(p.st==='wait')p.at.q--;p.at=null;goHome(p)}for(const c of cars)if(c.st==='go'&&!isX(c.e)){c.car=1;goHome(c)}}
+  else for(const b of homes)if(b.held)release(b,b.c[0],b.c[1])}
+function release(b,x,y,broke){if(!b.held)return;b.held=false;b.tx=x;b.ty=y;b.tr=.4;b.next=rand(0,.5);b.wait=rand(.2,1);if(broke){b.broke=1;b.rate*=2;if(T-nag>7){nag=T;say('Some people won\'t wait any longer. They are leaving on their own.',4.5)}}}
+/* cars and strollers come back out of a block once it is open */
+function reopen(dt){for(const b of homes){if(b.held||b.gone||!b.cars.length&&!(b.back>0&&!evac))continue;if((b.wait-=dt)>0)continue;b.wait=rand(.8,2.2);if(b.cars.length){const c=b.cars.pop(),e=b.e[rnd()*b.e.length|0];if(wet[e]){b.cars.push(c);continue}c.st='go';c.e=e;c.d=rnd()<.5?1:0;c.s=rnd()*eL[e];c.path=[];c.pi=0;c.v=0;c.w=0;c.x=b.c[0];c.y=b.c[1];cars.push(c)}
+    else{const g={n:-1},sp=rand(.85,1.15);for(let k=0;k<3&&b.back>0&&b.n>0;k++){b.back--;b.n--;const p=newP(b.c[0],b.c[1]);p.g=g;p.sp=sp;p.n=b.node;p.side=k&1?1:-1;people.push(p);stroll(p,b.node);if(p.st==='walk')p.s=k*.9}}}}
+
+/* circle a crowd, then tap where it should go */
+const GCOL=['#F27A12','#E23F96','#12A4C6','#2BAE4A','#F2C200','#FFFFFF'].map(hex),groups=[];let active=null;
+const canMark=p=>p.st==='walk'||p.st==='wait'||p.st==='mill'||p.st==='stand';
+function circle(P){const M=people.filter(p=>canMark(p)&&pip(P,p.x,p.y));if(!M.length)return 0;const used=new Set(groups.map(g=>g.c));let k=0;while(k<GCOL.length-1&&used.has(k))k++;const g={c:k,ink:GCOL[k],poly:P.concat([P[0]]),go:false,t:T,node:-1,D:new Float64Array(nn),N:new Int32Array(nn),n:M.length};
+  for(const p of M){if(p.st==='wait'){p.at.q--;p.at=null}if(p.st!=='walk'){p.st='stand';p.tx=p.x;p.ty=p.y;p.e=undefined}p.grp=g;p.ord=null;p.halt=1;p.path=null}groups.push(g);active=g;tidy();return M.length}
+function sendGroup(g,kind,node){g.kind=kind;g.node=node;g.go=true;g.t=T;spread(g.D,g.N,[[node,0]],1);let n=0;for(const p of people)if(p.grp===g){n++;p.halt=0;p.ord=g;p.wild=0;p.walks=0;p.hold=0;p.stay=0;if(p.st==='walk'){const a=p.d?eb[p.e]:ea[p.e],b=other(p.e,a);if(g.D[b]+p.s<g.D[a]+eL[p.e]-p.s){p.d=p.d?0:1;p.s=eL[p.e]-p.s;p.n=b}}else{p.e=undefined;follow(p,p.n)}}if(active===g)active=groups.filter(q=>!q.go).pop()||null;return n}
+function follow(p,n){const o=p.ord;p.n=n;p.path=null;if(isExit[n]){if(evac){p.x=NX[n];p.y=NY[n];freed(p,en[adj[n][0]].toLowerCase())}else goInside(p,homes[rnd()*homes.length|0].node,rand(3,9));return}
+  if(n===o.node){let w=null;if(o.kind==='pier'){const v=craft.find(v=>v.pick.node===n&&v.st!=='sink');w=v&&v.pick}else if(o.kind==='station'){w=stations.find(s=>s.node===n&&s.L.some(q=>q.on)&&!(evac&&s.y<front+4))}if(w){waitAt(p,w,n);p.w=95}else{p.st='stand';p.e=undefined;p.stay=T;p.at={q:Math.min(24,people.reduce((a,q)=>a+(q.ord===o&&q.st==='stand'?1:0),0))};queueSpot(p);p.at=null}return}
+  const e=o.N[n];if(e<0||wet[e]||shut[e]&1){unmark(p);evac?flee(p,n):stroll(p,n);return}if(dens(e)>K.jam&&p.st==='walk'&&(isX(e)||rnd()>.03)){p.hold=1;return}setE(p,e,n)}
+function tidy(){for(let i=groups.length;i--;){const g=groups[i];if(!people.some(p=>p.grp===g&&(canMark(p)))||!g.go&&T-g.t>40){for(const p of people)if(p.grp===g){unmark(p);if(p.st==='stand'){p.st='mill';p.w=rand(0,.6)}}if(active===g)active=null;groups.splice(i,1)}}}
+
+function startEvac(){evac=true;evT=0;alarm=1;shake=1;count();fields();for(const p of people){p.wild=1+(rnd()*3|0);p.path=null;if(p.st==='in')p.w=rand(0,1.5);else if(p.st==='wait')p.w=rand(1,20);else if(p.st==='walk')p.at=null}for(const c of cars)c.w=0;for(const b of homes){b.next=rand(0,1.2);b.rate=b.k==='hospital'?.14:b.k==='school'?.24:b.k?0:Math.max(.05,b.n/rand(35,120)/4.4);b.nv=b.k!=='church'&&rnd()<.65?rand(14,48):0}}
 function runEvac(dt){evT+=dt;alarm=Math.max(0,alarm-dt/14);count();const f=fY(left);if(f>front){front=f}
-  let ch=redo;for(let e=0;e<ne;e++)if(!wet[e]){at(e,eL[e]*.5,tmp);if(tmp.y<front){wet[e]=1;ch=true}}if(ch||(evT*2|0)!==((evT-dt)*2|0)){fields();redo=false}
+  let ch=redo;for(let e=0;e<ne;e++)if(!wet[e]){at(e,eL[e]*.5,tmp);if(tmp.y<front){wet[e]=1;ch=true}}if(ch||(evT*2|0)!==((evT-dt)*2|0)){fields();for(const g of groups)if(g.go)spread(g.D,g.N,[[g.node,0]],1);redo=false}
   /* everyone pours out. Churchgoers stay */
-  for(const b of homes){if(b.n<=0||b.gone)continue;if(b.y1<front){b.gone=1;lost+=b.n;continue}if(!b.rate)continue;b.next-=dt*b.rate*K.burst;let tries=4;while(b.next<0&&b.n>0&&tries--){b.next+=1;const e=b.e[rnd()*b.e.length|0];if(wet[e]||shut[e]&1&&rnd()<.7||cntP[e]>area[e]*.85){b.next=Math.max(b.next,.1);continue}b.n--;const s=rnd()*eL[e];at(e,s,tmp);const p=newP(tmp.x,tmp.y),l=hyp(b.c[0]-tmp.x,b.c[1]-tmp.y)||1;p.x+=(b.c[0]-tmp.x)/l*1.3;p.y+=(b.c[1]-tmp.y)/l*1.3;p.st='walk';p.e=e;p.d=rnd()<.5?1:0;p.s=p.d?s:eL[e]-s;p.n=p.d?eb[e]:ea[e];if(b.k==='hospital'){p.slow=1;p.sp*=.42}else{p.wild=(rnd()*3|0);if(b.k==='school'){p.kid=1;p.sp*=.68;p.wild=rnd()<.3?2:0}}people.push(p);cntP[e]++}b.line=b.y0+(1-b.n/b.n0)*(b.y1-b.y0)}
+  for(const b of homes){if(b.gone)continue;if(b.y1<front){b.gone=1;lost+=b.n+b.cars.reduce((a,c)=>a+c.k,0);b.cars=[];b.held=false;b.tr=1e3;continue}if(b.held){if(b.nv&&left<b.hit+b.nv){b.nv=0;release(b,b.c[0],b.c[1],true)}continue}if(b.n<=0||!b.rate)continue;b.next-=dt*b.rate*K.burst;
+    if(b.next<0){b.next+=1;const e=b.e[rnd()*b.e.length|0];if(wet[e]||shut[e]&1&&rnd()<.7||cntP[e]>area[e]*.8){b.next=Math.max(b.next,.12);continue}const m=Math.min(b.n,3+(rnd()*4|0)),g={n:-1,t:0},s0=rnd()*eL[e],dr=rnd()<.5?1:0,sp=rand(.85,1.15)*(b.k==='hospital'?.5:b.k==='school'?.75:1),w=b.broke?2:b.k==='hospital'?0:rnd()*3|0;
+      for(let k=0;k<m;k++){b.n--;const s=clamp(s0+(k-m/2)*.8,0,eL[e]);at(e,s,tmp);const p=newP(tmp.x+(b.c[0]-tmp.x)*.4,tmp.y+(b.c[1]-tmp.y)*.4);p.g=g;p.sp=sp;p.side=k&1?1:-1;p.lat=rand(.25,.7);p.st='walk';p.e=e;p.d=dr;p.s=dr?s:eL[e]-s;p.n=dr?eb[e]:ea[e];p.wild=w;if(b.k==='hospital')p.slow=1;if(b.k==='school')p.kid=1;people.push(p);cntP[e]++}}
+    b.line=b.y0+(1-b.n/b.n0)*(b.y1-b.y0)}
   piers(dt);giveUp(dt);towing(dt);coach(dt);
-  if((evT*3|0)!==((evT-dt)*3|0)){for(const p of people)if(p.y<front&&p.st!=='out'&&p.st!=='gone'&&p.st!=='swim'&&p.st!=='ride'&&p.st!=='fly')lose(p);for(const c of cars)if(c.y<front&&c.st!=='out'&&c.st!=='lost'){if(c.st!=='wreck')lost+=c.k;c.st='lost';c.v=0}
+  if((evT*3|0)!==((evT-dt)*3|0)){for(const p of people)if(p.y<front&&p.st!=='out'&&p.st!=='gone'&&p.st!=='swim'&&p.st!=='ride'&&p.st!=='fly'&&p.st!=='home')lose(p);for(const c of cars)if(c.y<front&&c.st!=='out'&&c.st!=='lost'){if(c.st!=='wreck')lost+=c.k;c.st='lost';c.v=0}
     for(let i=people.length;i--;){const p=people[i];if(p.st==='gone'||p.st==='out'&&(p.x<-21||p.x>121||p.y>213)){people[i]=people[people.length-1];people.pop()}}for(let i=cars.length;i--;)if(cars[i].st==='out'&&(cars[i].x<-21||cars[i].x>121||cars[i].y>213))cars.splice(i,1)}}
 /* a pier with too many people can't load. Left alone, they rush the boat and it goes down */
 function piers(dt){trouble.length=0;for(const v of craft){if(v.st==='sink'){if(v.w<0){craft.splice(craft.indexOf(v),1);redo=true;if(sel===v)sel=null;for(const p of people)if(p.st==='wait'&&p.at.board&&p.at.node===v.pick.node&&!craft.some(c=>c.pick.node===p.at.node)){p.at=null;p.walks=1;p.st='mill';p.w=rand(0,1)}return}continue}
-    let q=0;for(const c of craft)if(c.pick.node===v.pick.node)q+=c.pick.q;const k=v.kind==='heli'?.42:1,here=v.st==='load'&&v.to==='a';v.full=q>K.pier*k;if(v.full){trouble.push([NX[v.pick.node],NY[v.pick.node],q>K.rush*k]);if(here&&!v.told){v.told=1;say(v.kind==='boat'?'Too many people at a ferry. Move its pickup.':'Too many people at a helicopter. Move its pickup.',4)}}else v.told=0;
+    let q=0;for(const c of craft)if(c.pick.node===v.pick.node)q+=c.pick.q;const k=v.kind==='heli'?.8:1,here=v.st==='load'&&v.to==='a';v.full=q>K.pier*k;if(v.full){trouble.push([NX[v.pick.node],NY[v.pick.node],q>K.rush*k]);if(here&&!v.told){v.told=1;say(v.kind==='boat'?'Too many people at a ferry. Move its pickup.':'Too many people at a helicopter. Move its pickup.',4)}}else v.told=0;
     if(here&&q>K.rush*k){v.rush=(v.rush||0)+dt;if(v.rush>5){v.st='sink';v.w=2.2;v.full=false;shake=Math.max(shake,.6);for(const p of v.riders){p.e=undefined;p.walks=1;p.x=NX[v.pick.node];p.y=NY[v.pick.node];p.st='mill';p.w=rand(0,1);p.n=v.pick.node}v.riders=[];say(v.kind==='boat'?'The crowd rushed a ferry. It sank.':'The crowd rushed a helicopter. It is wrecked.',4)}}else v.rush=0}}
 function wreck(c){c.st='wreck';c.v=0;c.aside=0;for(let k=0;k<c.k;k++){const p=newP(c.x,c.y);p.st='walk';p.e=c.e;p.d=c.d;p.s=clamp(c.s+rand(-1,1),0,eL[c.e]);p.n=c.d?eb[c.e]:ea[c.e];p.wild=1;people.push(p)}}
 function giveUp(dt){for(const c of cars){if(c.st==='wreck'){c.aside=Math.min(1,c.aside+dt/12);continue}if(c.st==='go'&&c.w>K.giveup+c.tone*9)wreck(c)}}
 const leftIn=()=>Math.max(0,goal0-safe-lost);
-function step(dt){T+=dt;shake=Math.max(0,shake-dt*.7);if(evac)runEvac(dt);for(const t of trains){moveTrain(t,dt);placeTrain(t)}moveCrossings(dt);moveCars(dt);movePeople(dt);for(const v of craft.slice())moveCraft(v,dt)}
+function step(dt){T+=dt;shake=Math.max(0,shake-dt*.7);if(evac)runEvac(dt);else if(redo){for(const g of groups)if(g.go)spread(g.D,g.N,[[g.node,0]],1);redo=false}reopen(dt);if((T*2|0)!==((T-dt)*2|0)){tidy();if(!evac)for(let i=people.length;i--;)if(people[i].st==='gone'){people[i]=people[people.length-1];people.pop()}}for(const t of trains){moveTrain(t,dt);placeTrain(t)}moveCrossings(dt);moveCars(dt);movePeople(dt);for(const v of craft.slice())moveCraft(v,dt)}
 const gateOpen=g=>((T+g.t0)%10)<5;
 function movePeople(dt){for(const p of people){
-    if(p.st==='ride'){const c=p.t.cars[(p.k/7)|0],k=p.k%7;{const h=boil*7.3+p.k0*99,A=((k>>1)-1.4+.16*Math.sin(h))*.235*Z.tL,B=((k&1?.21:-.21)+.045*Math.cos(h*1.7))*Z.tW;p.x=c.x+c.ux*A-c.uy*B;p.y=c.y+c.uy*A+c.ux*B}p.fresh=1;continue}
+    if(p.st==='ride'){const c=p.t.cars[p.k>>1],h=boil*7.3+p.k0*99,A=((p.k&1?.24:-.24)+.03*Math.sin(h))*Z.tL,B=.07*Math.cos(h*1.7)*Z.tW;p.x=c.x+c.ux*A-c.uy*B;p.y=c.y+c.uy*A+c.ux*B;p.fresh=1;continue}
     if(p.st==='fly'||p.st==='gone')continue;
-    if(p.st==='out'){roam(p,dt,2.3*p.sp);continue}
+    if(p.st==='out'){roam(p,dt,1.7*p.sp);continue}
     if(p.st==='swim'){p.w-=dt;p.y+=dt*.8*p.sp;p.x+=Math.sin(T*2+p.k0*9)*dt*.5;if(p.w<0)p.st='gone';continue}
-    if(p.st==='in'){if((p.w-=dt)<0){p.fresh=1;p.x=NX[p.n];p.y=NY[p.n];if(evac)flee(p,p.n);else stroll(p,p.n)}continue}
+    if(p.st==='in'){if((p.w-=dt)<0){p.fresh=1;p.x=NX[p.n];p.y=NY[p.n];if(shelter)goHome(p);else if(evac)flee(p,p.n);else stroll(p,p.n)}continue}
+    if(p.st==='home'){if(homeward(p,dt,2.6)){const b=p.hb;b.n++;b.back++;b.n0=Math.max(b.n0,b.n);p.st='gone';p.shut=1}continue}
+    if(p.st==='stand'){if(evac&&p.y<front+8||!p.halt&&T-(p.stay||0)>120){unmark(p);p.wild=0;p.st='mill';p.w=0;continue}if(!p.halt){const k=Math.min(1,dt*2);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}continue}
+    if(p.halt){if(evac&&p.y<front+5)unmark(p);else continue}
     if(p.st==='mill'){if((p.w-=dt)<0){if(evac)flee(p,p.n);else stroll(p,p.n)}continue}
     if(p.st==='wait'){if(rnd()<dt*.12)queueSpot(p);const k=Math.min(1,dt*(evac?2.6:1.6));p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;const o=p.at,dead=!o.board&&!o.L.some(q=>q.on)||evac&&!o.board&&o.y<front+4||o.board&&!craft.some(v=>v.pick.node===o.node);
-      if((p.w-=dt)<0||dead&&rnd()<dt*3){o.q--;p.at=null;p.e=undefined;if(evac){p.walks=!dead&&rnd()<.7;p.wild=dead?2+(rnd()*3|0):0;flee(p,p.n)}else{p.fresh=0;stroll(p,p.n)}}continue}
-    const e=p.e;let v=(evac?K.run*(p.wild?1.2:1):K.walk)*p.sp;
-    if(evac){let d;if(isX(e)&&!gateOf.has(e)){d=dens(e);d=mixed(e)?1.15-K.mix:Math.min(d,1.15-K.clear)}else{const n=p.d?eb[e]:ea[e],f=p.wild?-1:(p.walks?onN:allN)[n];d=f<0?0:dens(f)*(1-Math.min(1,(eL[e]-p.s)/7));d=Math.max(d,dens(e)*.75)}v*=clamp(1.15-d,K.crawl,1);if(cntS[e]&&!p.slow)v*=Math.max(.42,1-cntS[e]*.07);if(isX(e))v*=.8}
+      if((p.w-=dt)<0||dead&&rnd()<dt*3){o.q--;p.at=null;p.e=undefined;unmark(p);if(evac){p.walks=!dead&&rnd()<.7;p.wild=dead?2+(rnd()*3|0):0;flee(p,p.n)}else{p.fresh=0;stroll(p,p.n)}}continue}
+    const e=p.e;let v=(evac?K.run*(p.wild?1.15:1):p.ord?1.8:K.walk)*p.sp;
+    if(evac){let d;if(isX(e)&&!gateOf.has(e)){d=dens(e);d=mixed(e)?1.15-K.mix:Math.min(d,1.15-K.clear)}else{const n=p.d?eb[e]:ea[e],f=p.wild?-1:(p.ord?p.ord.N:p.walks?onN:allN)[n];d=f<0?0:dens(f)*(1-Math.min(1,(eL[e]-p.s)/7));d=Math.max(d,dens(e)*.75)}v*=clamp(1.15-d,K.crawl,1);if(cntS[e]&&!p.slow)v*=Math.max(.42,1-cntS[e]*.16);if(isX(e))v*=.8}
     const g=gateOf.get(e),m=isX(e)?(p.d?1.6:eL[e]-1.6):eL[e]/2;if(g&&!gateOpen(g)&&p.s<m&&p.s+v*dt+.3>=m)v=0;
     if(shut[e]&1&&p.s<m&&p.s>m-.9){p.d=p.d?0:1;p.s=eL[e]-p.s;p.path=null;p.n=p.d?eb[e]:ea[e]}
-    p.s+=v*dt;if(p.s>=eL[e]){const n=p.d?eb[e]:ea[e],ov=p.s-eL[e];if(evac){flee(p,n);if(p.st!=='walk')continue;if(p.hold)p.s=eL[e];else p.s=Math.min(ov,eL[p.e]*.5)}else if(p.path)stepOn(p,n);else stroll(p,n);if(p.st!=='walk')continue}
+    p.s+=v*dt;if(p.s>=eL[e]){const n=p.d?eb[e]:ea[e],ov=p.s-eL[e];if(evac){flee(p,n);if(p.st!=='walk')continue;if(p.hold)p.s=eL[e];else p.s=Math.min(ov,eL[p.e]*.5)}else if(p.ord){follow(p,n);if(p.st!=='walk')continue;if(p.hold)p.s=eL[e]}else if(p.path)stepOn(p,n);else stroll(p,n);if(p.st!=='walk')continue}
     at(p.e,p.d?p.s:eL[p.e]-p.s,tmp);const w=eh[p.e]*(evac?p.lat*1.05:.7+.25*p.lat)*p.side*(isX(p.e)?.85:1),x=tmp.x-tmp.uy*w,y=tmp.y+tmp.ux*w,k=p.fresh?1:Math.min(1,dt*(evac?5:4));p.fresh=0;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k}}
 /* ---------- traffic ---------- */
 const QQ=new Map();
-function pickStreet(c,n){if(evac){if(isExit[n]){c.st='out';safe+=c.k;tally.car=(tally.car||0)+c.k;c.x=NX[n];c.y=NY[n];ashoreGrid(c);return -1}return carN[n]}
+function pickStreet(c,n){if(shelter&&!evac&&!isExit[n]){c.car=1;goHome(c);return -1}if(evac){if(isExit[n]){c.st='out';safe+=c.k;tally.car=(tally.car||0)+c.k;c.x=NX[n];c.y=NY[n];ashoreGrid(c);return -1}return carN[n]}
   let e=c.path[c.pi];if(e!==undefined&&!(shut[e]&2)){c.pi++;return e}for(let k=0;k<4;k++){const g=rnd()<.22?crossings[rnd()*crossings.length|0]:streetE[rnd()*streetE.length|0],b=isX(g)?(isExit[ea[g]]?ea[g]:eb[g]):ea[g];if(b===n)continue;const P=way(n,b,2);if(P&&P.length){c.path=P;c.pi=1;return P[0]}}return -1}
-function moveCars(dt){QQ.clear();for(const c of cars){if(c.st==='out'||c.st==='lost'||c.st==='wreck'&&c.aside>=1)continue;const k=c.e*2+c.d,L=QQ.get(k);L?L.push(c):QQ.set(k,[c])}for(const L of QQ.values())if(L.length>1)L.sort((a,b)=>b.s-a.s);
+function moveCars(dt){QQ.clear();for(const c of cars){if(c.st==='out'||c.st==='lost'||c.st==='home'||c.st==='wreck'&&c.aside>=1)continue;const k=c.e*2+c.d,L=QQ.get(k);L?L.push(c):QQ.set(k,[c])}for(const L of QQ.values())if(L.length>1)L.sort((a,b)=>b.s-a.s);
   for(const L of QQ.values())for(let i=0;i<L.length;i++){const c=L[i];if(c.st!=='go')continue;const e=c.e,len=eL[e],need=Z.carL*(c.bus?1.75:1.18);let lim=1e9;if(i)lim=L[i-1].s-c.s-need;const m=len/2;
       if(c.s<m){if(shut[e]&2&&m-c.s<1.6){c.d=c.d?0:1;c.s=len-c.s;c.path=[];c.pi=0;continue}const g=gateOf.get(e);if(g&&!gateOpen(g))lim=Math.min(lim,m-c.s-1)}
       const n=c.d?eb[e]:ea[e];if(c.s>len-2.6){const f=evac?carN[n]:c.path[c.pi];if(f>=0&&f!==undefined){const M=QQ.get(f*2+(ea[f]===n?1:0));if(M&&M.length&&c.w<4)lim=Math.min(lim,len-c.s+M[M.length-1].s-need)}if(!evac&&c.s>len-1.3&&adj[n].length>2&&((T*.2+(n%7)/7)%1<.5)===(Math.abs(NX[ea[e]]-NX[eb[e]])>Math.abs(NY[ea[e]]-NY[eb[e]])))lim=Math.min(lim,len-c.s-.3)}
-      const top=(evac?7:3.4)*c.sp*(isX(e)?1.4:1)*(c.bus?.8:1)*(evac?isX(e)&&cntP[e]>5?.07:clamp(1.05-cntP[e]/area[e]*1.7,.17,1):1);c.v+=clamp(Math.min(top,Math.sqrt(2*12*Math.max(0,lim)))-c.v,-50*dt,8*dt);if(lim<.02)c.v=0;c.w=c.v<(evac?.45:.1)?c.w+dt:Math.max(0,c.w-dt*2);c.s+=c.v*dt;
-      if(c.s>=len){const ov=c.s-len;if(evac&&evT>1.5&&!isX(e)&&rnd()<K.crash*(evT<45?1.6:.7)){c.s=len;wreck(c);shake=Math.max(shake,.12);continue}const f=pickStreet(c,n);if(c.st==='out')continue;if(f<0){c.s=len;c.v=0;c.w+=dt;continue}c.e=f;c.d=ea[f]===n?1:0;c.s=Math.min(ov,eL[f]*.4)}}
-  for(const c of cars){if(c.st==='lost')continue;if(c.st==='out'){const x=c.x,y=c.y;roam(c,dt,5*c.sp);turn(c,c.x-x,c.y-y,Math.min(1,dt*6));continue}at(c.e,c.d?c.s:eL[c.e]-c.s,tmp);const g=c.d?1:-1,w=eh[c.e]*.42+(c.aside||0)*eh[c.e]*.45,X=tmp.x-tmp.uy*w*g,Y=tmp.y+tmp.ux*w*g,k=c.fresh?1:Math.min(1,dt*8);c.fresh=0;c.x+=(X-c.x)*k;c.y+=(Y-c.y)*k;turn(c,tmp.ux*g+(c.aside||0)*(c.tone-.5)*1.4,tmp.uy*g+(c.aside||0)*(c.tone-.3),k)}}
+      const top=(evac?4.4:2.4)*c.sp*(isX(e)?1.4:1)*(c.bus?.8:1)*(evac?isX(e)&&cntP[e]>1?.07:clamp(1.05-cntP[e]/area[e]*1.7,.17,1):1);c.v+=clamp(Math.min(top,Math.sqrt(2*12*Math.max(0,lim)))-c.v,-50*dt,8*dt);if(lim<.02)c.v=0;c.w=c.v<(evac?.45:.1)?c.w+dt:Math.max(0,c.w-dt*2);c.s+=c.v*dt;
+      if(c.s>=len){const ov=c.s-len;if(evac&&evT>1.5&&!isX(e)&&rnd()<K.crash*(evT<45?1.6:.7)){c.s=len;wreck(c);shake=Math.max(shake,.12);continue}const f=pickStreet(c,n);if(c.st==='out'||c.st==='home')continue;if(f<0){c.s=len;c.v=0;c.w+=dt;continue}c.e=f;c.d=ea[f]===n?1:0;c.s=Math.min(ov,eL[f]*.4)}}
+  for(let i=cars.length;i--;){const c=cars[i];if(c.st==='home'){turn(c,c.tx-c.x,c.ty-c.y,Math.min(1,dt*5));if(homeward(c,dt,3)){c.hb.cars.push(c);cars.splice(i,1)}}}
+  for(const c of cars){if(c.st==='lost'||c.st==='home')continue;if(c.st==='out'){const x=c.x,y=c.y;roam(c,dt,3.4*c.sp);turn(c,c.x-x,c.y-y,Math.min(1,dt*6));continue}at(c.e,c.d?c.s:eL[c.e]-c.s,tmp);const g=c.d?1:-1,w=eh[c.e]*.42+(c.aside||0)*eh[c.e]*.45,X=tmp.x-tmp.uy*w*g,Y=tmp.y+tmp.ux*w*g,k=c.fresh?1:Math.min(1,dt*8);c.fresh=0;c.x+=(X-c.x)*k;c.y+=(Y-c.y)*k;turn(c,tmp.ux*g+(c.aside||0)*(c.tone-.5)*1.4,tmp.uy*g+(c.aside||0)*(c.tone-.3),k)}}

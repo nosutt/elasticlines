@@ -69,6 +69,34 @@ function moveTrain(t,dt){if(t.lost)return;const l=t.l,L=l.len,p=tpos(t),len=trai
 function moveCrossings(dt){const len=trainLen();for(const l of lines)for(const x of l.X){let on=0,dx=0,dy=0;for(const t of x.o.trains){const p=tpos(t),h=(p.s-x.os)*p.d;if(h>-Z.tW&&h<len+Z.tW*.6){on=1;const c=t.cars[1]||t.cars[0],k=.4+.6*Math.min(1,t.v/7);dx=c.ux*k;dy=c.uy*k}}
     if(on||x.live){const A=Z.tW*1.9;x.vx+=((dx*A-x.ax)*60-x.vx*4)*dt;x.vy+=((dy*A-x.ay)*60-x.vy*4)*dt;x.ax+=x.vx*dt;x.ay+=x.vy*dt;const G=(Z.tW*.5+Z.line*.9+px(2))/x.sn;x.gap=on?G:Math.max(0,x.gap-G*1.9*dt);x.live=on||x.gap>0||hyp(x.ax,x.ay)>Z.tW*.03||hyp(x.vx,x.vy)>Z.tW*.1;if(!x.live)x.ax=x.ay=x.vx=x.vy=0}}}
 
+/* ---------- elastic lines: pull a line onto a station and it hooks there like a pin ---------- */
+let elastic=false;const EM=240;
+/* a smooth band through its two shores and every pin between them */
+function band(P){const o=[],k=.34;for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],p=P[i],q=P[i+1],z=P[Math.min(P.length-1,i+2)],L=hyp(q[0]-p[0],q[1]-p[1]),t=(u,v,w)=>{const x=w[0]-u[0],y=w[1]-u[1],m=hyp(x,y)||1;return[x/m*L*k*1.6,y/m*L*k*1.6]},A=t(a,p,q),B=t(p,q,z);for(let j=0;j<14;j++){const s=j/14,s2=s*s,s3=s2*s,h1=2*s3-3*s2+1,h2=s3-2*s2+s,h3=-2*s3+3*s2,h4=s3-s2;o.push([h1*p[0]+h2*A[0]+h3*q[0]+h4*B[0],h1*p[1]+h2*A[1]+h3*q[1]+h4*B[1]])}}o.push(P[P.length-1]);return o}
+function shape_(l,extra,at_){const P=[l.end[0],l.end[1]],pins=l.pins.map(k=>[stations[k].x,stations[k].y]);if(extra)pins.splice(at_,0,extra);P.push(...pins,l.end[2],l.end[3]);const C=band(P),L=[0];for(let i=1;i<C.length;i++)L.push(L[i-1]+hyp(C[i][0]-C[i-1][0],C[i][1]-C[i-1][1]));
+  const len=L[L.length-1],bx=new Float32Array(EM+1),by=new Float32Array(EM+1);let j=0;for(let i=0;i<=EM;i++){const s=len*i/EM;while(j<L.length-2&&L[j+1]<s)j++;const f=(s-L[j])/(L[j+1]-L[j]||1);bx[i]=C[j][0]+(C[j+1][0]-C[j][0])*f;by[i]=C[j][1]+(C[j+1][1]-C[j][1])*f}return{len,bx,by}}
+const nearOn=(l,x,y,from=0,to=EM)=>{let m=1e9,k=0;for(let i=Math.max(0,from|0);i<=Math.min(EM,to);i++){const s=(l.bx[i]-x)**2+(l.by[i]-y)**2;if(s<m){m=s;k=i}}return k};
+/* give a line a new shape: what you see keeps its place and springs over to the new one */
+function restring(l,extra,at_){const g=shape_(l,extra,at_),old=l.len,heads=l.trains.map(t=>{const p=tpos(t);return{p,end:t.u===0||t.u===old,o:{...lp(l,p.s,{})}}});
+  for(let i=0;i<=EM;i++){l.dx[i]=l.x[i]-g.bx[i];l.dy[i]=l.y[i]-g.by[i]}l.bx=g.bx;l.by=g.by;l.len=g.len;l.thin=clamp(Math.sqrt(l.rest/l.len),.6,1);l.busy=true;
+  if(extra){const k=nearOn(l,extra[0],extra[1]);for(let i=-3;i<=3;i++)if(l.dx[k+i]!==undefined){l.dx[k+i]=l.dy[k+i]=0;l.vx[k+i]=l.vy[k+i]=0}}
+  heads.forEach((h,i)=>{const t=l.trains[i],f=h.p.s/old*EM,k=nearOn(l,h.o.x,h.o.y,f-60,f+60);t.u=h.end?(t.u?l.len:0):h.p.d>0?clamp(k/EM*l.len,.01,l.len-.01):2*l.len-clamp(k/EM*l.len,.01,l.len-.01)});
+  const last=l.trains.map(t=>t.last&&t.last.st);for(const s of stations)s.L=s.L.filter(q=>q.l!==l);const keep=new Map(l.S.map(q=>[q.st,q.on]));let from=0;l.S=l.pins.map(k=>{const st=stations[k],i=nearOn(l,st.x,st.y,from);from=i;const q={s:i/EM*l.len,st,on:keep.has(st)?keep.get(st):true,l};st.L.push(q);return q});l.trains.forEach((t,i)=>{t.last=last[i]&&l.S.find(q=>q.st===last[i])||null});
+  cross(l);settle(l)}
+/* where this line meets the others now */
+function cross(l){for(const o of lines){if(o===l)continue;const was=l.X.filter(x=>x.o===o),wasO=o.X.filter(x=>x.o===l);l.X=l.X.filter(x=>x.o!==o);o.X=o.X.filter(x=>x.o!==l);const a=l,b=o;let n=0;for(let p=0;p<a.m;p++)for(let q=0;q<b.m;q++){const A=a.bx[p],B=a.by[p],C=b.bx[q],D=b.by[q];if(Math.abs(A-C)>1.8||Math.abs(B-D)>1.8)continue;const rx=a.bx[p+1]-A,ry=a.by[p+1]-B,sx=b.bx[q+1]-C,sy=b.by[q+1]-D,z=rx*sy-ry*sx,m=hyp(rx,ry)*hyp(sx,sy)||1;if(Math.abs(z)/m<.09)continue;const t=((C-A)*sy-(D-B)*sx)/z,v=((C-A)*ry-(D-B)*rx)/z;if(t<0||t>=1||v<0||v>=1)continue;
+      const s=(p+t)*a.len/a.m,os=(q+v)*b.len/b.m,sn=clamp(Math.abs(z)/m,.35,1),u=was[n],w=wasO[n],lock=u?u.lock:{by:null},f=x=>x?{ax:x.ax,ay:x.ay,vx:x.vx,vy:x.vy,gap:x.gap,live:x.live}:{ax:0,ay:0,vx:0,vy:0,gap:0};a.X.push({s,o:b,os,lock,sn,...f(u)});b.X.push({s:os,o:a,os:s,lock,sn,...f(w)});n++}}}
+function settle(l){for(let i=0;i<=EM;i++){l.x[i]=l.bx[i]+l.dx[i];l.y[i]=l.by[i]+l.dy[i]}for(let i=0;i<=EM;i++){const a=Math.max(0,i-1),b=Math.min(EM,i+1),m=hyp(l.x[b]-l.x[a],l.y[b]-l.y[a])||1;l.nx[i]=-(l.y[b]-l.y[a])/m;l.ny[i]=(l.x[b]-l.x[a])/m}}
+function twang(dt){let mv=false;if(!elastic)return mv;for(const l of lines){if(!l.busy)continue;let e=0;const h=dt/4,n=EM;for(let r=0;r<4;r++){for(let i=1;i<n;i++){l.vx[i]+=(-95*l.dx[i]+850*((l.dx[i-1]+l.dx[i+1])/2-l.dx[i])-3.6*l.vx[i])*h;l.vy[i]+=(-95*l.dy[i]+850*((l.dy[i-1]+l.dy[i+1])/2-l.dy[i])-3.6*l.vy[i])*h}for(let i=1;i<n;i++){l.dx[i]+=l.vx[i]*h;l.dy[i]+=l.vy[i]*h}}for(let i=1;i<n;i++)e=Math.max(e,Math.abs(l.dx[i])+Math.abs(l.dy[i]),(Math.abs(l.vx[i])+Math.abs(l.vy[i]))*.1);if(e<.03){l.dx.fill(0);l.dy.fill(0);l.vx.fill(0);l.vy.fill(0);l.busy=false}else mv=true;settle(l)}return mv}
+/* the two kinds of game. Fixed keeps the subway as drawn; elastic starts with bare lines and empty stations */
+function setElastic(on){if(on===elastic)return;elastic=on;for(const s of stations)s.L=[];
+  for(const l of lines){const f=l.trains.map(t=>t.u/(2*l.len));if(on){l.fixed=l.fixed||{len:l.len,m:l.m,x:l.x,y:l.y,nx:l.nx,ny:l.ny,S:l.S,X:l.X};const F=l.fixed,at0=x=>{let k=0,m=1e9;F.x.forEach((v,i)=>{const e=Math.abs(v-x);if(e<m){m=e;k=i}});return[F.x[k],F.y[k]]};l.end=[[F.x[0],F.y[0]],at0(4),at0(96),[F.x[F.m],F.y[F.m]]];l.pins=[];l.m=EM;for(const k of['dx','dy','vx','vy'])l[k]=new Float32Array(EM+1);const g=shape_(l);l.bx=g.bx;l.by=g.by;l.len=l.rest=g.len;l.x=new Float32Array(EM+1);l.y=new Float32Array(EM+1);l.nx=new Float32Array(EM+1);l.ny=new Float32Array(EM+1);l.S=[];l.X=[];l.thin=1;l.busy=false;settle(l)}
+    else{Object.assign(l,l.fixed);l.thin=1;for(const q of l.S)q.st.L.push(q);for(const x of l.X)Object.assign(x,{ax:0,ay:0,vx:0,vy:0,gap:0,live:0})}
+    l.trains.forEach((t,i)=>{t.u=f[i]*2*l.len;t.last=null;t.dwell=0});for(const x of l.X)x.lock.by=null}
+  if(on)for(const l of lines)cross(l);for(const t of trains)placeTrain(t);redo=true}
+function hook(l,k,at_){l.pins.splice(at_,0,k);restring(l);redo=true}
+function unhook(l,i){l.pins.splice(i,1);restring(l);redo=true}
+
 /* ---------- where is land, where is water ---------- */
 const GS=1,GX=-24,GY=0,GW=148,GH=218,ground=new Uint8Array(GW*GH),room=new Uint8Array(GW*GH);
 const gcell=(x,y)=>clamp((y-GY)/GS|0,0,GH-1)*GW+clamp((x-GX)/GS|0,0,GW-1),cxy=c=>[GX+(c%GW+.5)*GS,GY+((c/GW|0)+.5)*GS];
@@ -104,7 +132,7 @@ function moveCraft(v,dt){if(v.st==='sink'){v.w-=dt;v.big*=1-dt*.7;return}
   const P=v.leg,left2=P.len-v.s,top=v.kind==='boat'?(evac?5.4:3.6):(evac?9.5:7);v.v+=clamp(Math.min(top,Math.sqrt(2*7*Math.max(0,left2))+.5)-v.v,-25*dt,6*dt);v.s=Math.min(P.len,v.s+v.v*dt);let i=0;while(i<P.length-2&&P.L[i+1]<v.s)i++;const f=(v.s-P.L[i])/((P.L[i+1]-P.L[i])||1),a=P[i],b=P[i+1];v.x=a[0]+(b[0]-a[0])*f;v.y=a[1]+(b[1]-a[1])*f;turn(v,b[0]-a[0],b[1]-a[1],Math.min(1,dt*5));
   if(left2<.08){if(v.to==='b'){for(const p of v.riders){if(evac){p.x=v.x;p.y=v.y;freed(p,v.kind)}else goInside(p,homes[rnd()*homes.length|0].node,rand(3,9))}v.riders=[]}v[v.to==='a'?'ghostA':'ghostB']=0;v.st='load';v.w=v.to==='a'?2.4:1.1}}
 /* the route on screen swings after the real one, like a noodle */
-function noodles(dt){let mv=false;for(const v of craft){const S=v.show,n=S.length;for(let r=0;r<2;r++){const h=dt/2;for(let i=0;i<n;i++){const p=S[i],t=v.path[i],a=S[Math.max(0,i-1)],b=S[Math.min(n-1,i+1)],e=i===0||i===n-1?260:70;p[2]+=((t[0]-p[0])*e+((a[0]+b[0])/2-p[0])*160-p[2]*7)*h;p[3]+=((t[1]-p[1])*e+((a[1]+b[1])/2-p[1])*160-p[3]*7)*h}for(const p of S){p[0]+=p[2]*h;p[1]+=p[3]*h;if(hyp(p[2],p[3])>.25)mv=true}}}return mv}
+function noodles(dt){let mv=false;for(const v of craft){const S=v.show,n=S.length;for(let r=0;r<2;r++){const h=dt/2;for(let i=0;i<n;i++){const p=S[i],t=v.path[i],a=S[Math.max(0,i-1)],b=S[Math.min(n-1,i+1)],e=i===0||i===n-1?260:70;p[2]+=((t[0]-p[0])*e+((a[0]+b[0])/2-p[0])*160-p[2]*7)*h;p[3]+=((t[1]-p[1])*e+((a[1]+b[1])/2-p[1])*160-p[3]*7)*h}for(const p of S){p[0]+=p[2]*h;p[1]+=p[3]*h;if(hyp(p[2],p[3])>.25)mv=true}}}return twang(dt)||mv}
 
 /* ---------- people ---------- */
 const people=[],cars=[];let left=K.time,evac=false,speed=1,evT=0,safe=0,lost=0,goal0=0,redo=true,front=-9,T=0,shake=0,alarm=0;const tally={};

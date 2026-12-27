@@ -27,7 +27,7 @@ declare r public.evacuate_runs; v_total int; v_max int; v_min interval; v_name t
 begin
   select * into r from public.evacuate_runs where id = p_run for update;
   if not found or r.used then raise exception 'this game was already scored'; end if;
-  if r.map = 'island' then v_total := 920; v_max := 860; v_min := interval '50 seconds'; else v_total := 3432; v_max := 3390; v_min := interval '100 seconds'; end if;
+  if r.map = 'island' then v_total := 920; v_max := 920; v_min := interval '50 seconds'; else v_total := 3432; v_max := 3432; v_min := interval '100 seconds'; end if;
   if p_safe is null or p_safe < 0 or p_safe > v_max then raise exception 'impossible score'; end if;
   if now() - r.started < v_min or now() - r.started > interval '6 hours' then raise exception 'impossible time'; end if;
   if v_name !~ '^[A-Z]{3}$' then raise exception 'three letters, please'; end if;

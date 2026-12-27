@@ -572,7 +572,7 @@ let over=false;function finish(){over=true;lost+=leftIn();showClock();setSpeed(0
 const PLACE='New York';
 function scoreText(){const f=n=>(n*K.each).toLocaleString('en-US'),p=Math.round(100*safe/goal0),g=Math.round(p/10);return`Evacuate: I saved ${p}% of ${PLACE}\n${'🟩'.repeat(g)+'🟥'.repeat(10-g)}\n${f(safe)} made it out, ${f(goal0-safe)} died. Can you beat it?`}
 /* today's best. The key is meant to be public: it can only start a game, hand in a score and read the list */
-const SCORES={"url": "", "key": ""},MAPID=PLACE==='New York'?'nyc':'island';let runId=null;
+const SCORES={"url": "https://eyuxfkytevxqrtgpogjv.supabase.co", "key": "sb_publishable_AC3fLYUF7BdcfyfE9DFxxg_PHeACcaq"},MAPID=PLACE==='New York'?'nyc':'island';let runId=null;
 async function ask(name,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(`${SCORES.url}/rest/v1/rpc/evacuate_${name}`,{method:'POST',signal:c.signal,headers:{apikey:SCORES.key,'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.message||'offline');return j}finally{clearTimeout(t)}}
 function newRun(){runId=SCORES.url?ask('start',{p_map:MAPID}).catch(()=>null):null}
 function listScores(top,mine){const o=$('top10');o.textContent='';if(!top.length){const l=document.createElement('li');l.textContent='No scores yet today. Be the first.';o.append(l)}top.forEach((s,i)=>{const l=document.createElement('li');if(i===mine)l.className='me';for(const t of[i+1+'.',s.initials,Math.round(100*s.safe/s.total)+'%',(s.safe*K.each).toLocaleString('en-US')]){const e=document.createElement('span');e.textContent=t;l.append(e)}o.append(l)})}

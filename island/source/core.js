@@ -72,16 +72,16 @@ function moveCrossings(dt){const len=trainLen();for(const l of lines)for(const x
 /* ---------- elastic lines: pull a line onto a station and it hooks there like a pin ---------- */
 let elastic=false;const EM=240;
 /* a smooth band through its two shores and every pin between them */
-function band(P){const o=[],k=.34;for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],p=P[i],q=P[i+1],z=P[Math.min(P.length-1,i+2)],L=hyp(q[0]-p[0],q[1]-p[1]),t=(u,v,w)=>{const x=w[0]-u[0],y=w[1]-u[1],m=hyp(x,y)||1;return[x/m*L*k*1.6,y/m*L*k*1.6]},A=t(a,p,q),B=t(p,q,z);for(let j=0;j<14;j++){const s=j/14,s2=s*s,s3=s2*s,h1=2*s3-3*s2+1,h2=s3-2*s2+s,h3=-2*s3+3*s2,h4=s3-s2;o.push([h1*p[0]+h2*A[0]+h3*q[0]+h4*B[0],h1*p[1]+h2*A[1]+h3*q[1]+h4*B[1]])}}o.push(P[P.length-1]);return o}
-function shape_(l,extra,at_){const P=[l.end[0],l.end[1]],pins=l.pins.map(k=>[stations[k].x,stations[k].y]);if(extra)pins.splice(at_,0,extra);P.push(...pins,l.end[2],l.end[3]);const C=band(P),L=[0];for(let i=1;i<C.length;i++)L.push(L[i-1]+hyp(C[i][0]-C[i-1][0],C[i][1]-C[i-1][1]));
+function band(P){const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],p=P[i],q=P[i+1],z=P[Math.min(P.length-1,i+2)],L=hyp(q[0]-p[0],q[1]-p[1]),t=(u,v,w)=>{const x=w[0]-u[0],y=w[1]-u[1],m=hyp(x,y)||1;const f=L*clamp(1.12-L/38,.52,1);return[x/m*f,y/m*f]},A=t(a,p,q),B=t(p,q,z);for(let j=0;j<14;j++){const s=j/14,s2=s*s,s3=s2*s,h1=2*s3-3*s2+1,h2=s3-2*s2+s,h3=-2*s3+3*s2,h4=s3-s2;o.push([h1*p[0]+h2*A[0]+h3*q[0]+h4*B[0],h1*p[1]+h2*A[1]+h3*q[1]+h4*B[1]])}}o.push(P[P.length-1]);return o}
+function shape_(l,K2){const P=K2.map(k=>k.p);const C=band(P),L=[0];for(let i=1;i<C.length;i++)L.push(L[i-1]+hyp(C[i][0]-C[i-1][0],C[i][1]-C[i-1][1]));
   const len=L[L.length-1],bx=new Float32Array(EM+1),by=new Float32Array(EM+1);let j=0;for(let i=0;i<=EM;i++){const s=len*i/EM;while(j<L.length-2&&L[j+1]<s)j++;const f=(s-L[j])/(L[j+1]-L[j]||1);bx[i]=C[j][0]+(C[j+1][0]-C[j][0])*f;by[i]=C[j][1]+(C[j+1][1]-C[j][1])*f}return{len,bx,by}}
 const nearOn=(l,x,y,from=0,to=EM)=>{let m=1e9,k=0;for(let i=Math.max(0,from|0);i<=Math.min(EM,to);i++){const s=(l.bx[i]-x)**2+(l.by[i]-y)**2;if(s<m){m=s;k=i}}return k};
 /* give a line a new shape: what you see keeps its place and springs over to the new one */
-function restring(l,extra,at_){const g=shape_(l,extra,at_),old=l.len,heads=l.trains.map(t=>{const p=tpos(t);return{p,end:t.u===0||t.u===old,o:{...lp(l,p.s,{})}}});
+function restring(l,K2,extra){const g=shape_(l,K2),old=l.len,heads=l.trains.map(t=>{const p=tpos(t);return{p,end:t.u===0||t.u===old,o:{...lp(l,p.s,{})}}});
   for(let i=0;i<=EM;i++){l.dx[i]=l.x[i]-g.bx[i];l.dy[i]=l.y[i]-g.by[i]}l.bx=g.bx;l.by=g.by;l.len=g.len;l.thin=clamp(Math.sqrt(l.rest/l.len),.6,1);l.busy=true;
   if(extra){const k=nearOn(l,extra[0],extra[1]);for(let i=-3;i<=3;i++)if(l.dx[k+i]!==undefined){l.dx[k+i]=l.dy[k+i]=0;l.vx[k+i]=l.vy[k+i]=0}}
   heads.forEach((h,i)=>{const t=l.trains[i],f=h.p.s/old*EM,k=nearOn(l,h.o.x,h.o.y,f-60,f+60);t.u=h.end?(t.u?l.len:0):h.p.d>0?clamp(k/EM*l.len,.01,l.len-.01):2*l.len-clamp(k/EM*l.len,.01,l.len-.01)});
-  const last=l.trains.map(t=>t.last&&t.last.st);for(const s of stations)s.L=s.L.filter(q=>q.l!==l);const keep=new Map(l.S.map(q=>[q.st,q.on]));let from=0;l.S=l.pins.map(k=>{const st=stations[k],i=nearOn(l,st.x,st.y,from);from=i;const q={s:i/EM*l.len,st,on:keep.has(st)?keep.get(st):true,l};st.L.push(q);return q});l.trains.forEach((t,i)=>{t.last=last[i]&&l.S.find(q=>q.st===last[i])||null});
+  l.knots=K2;const last=l.trains.map(t=>t.last&&t.last.st);for(const s of stations)s.L=s.L.filter(q=>q.l!==l);const keep=new Map(l.S.map(q=>[q.st,q.on]));l.S=[];let from=0;for(const k of K2){const i=nearOn(l,k.p[0],k.p[1],from,from+90);from=k.i=i;if(k.st===undefined)continue;const st=stations[k.st],q={s:i/EM*l.len,st,on:keep.has(st)?keep.get(st):true,l};l.S.push(q);st.L.push(q)}l.trains.forEach((t,i)=>{t.last=last[i]&&l.S.find(q=>q.st===last[i])||null});
   cross(l);settle(l)}
 /* where this line meets the others now */
 function cross(l){for(const o of lines){if(o===l)continue;const was=l.X.filter(x=>x.o===o),wasO=o.X.filter(x=>x.o===l);l.X=l.X.filter(x=>x.o!==o);o.X=o.X.filter(x=>x.o!==l);const a=l,b=o;let n=0;for(let p=0;p<a.m;p++)for(let q=0;q<b.m;q++){const A=a.bx[p],B=a.by[p],C=b.bx[q],D=b.by[q];if(Math.abs(A-C)>1.8||Math.abs(B-D)>1.8)continue;const rx=a.bx[p+1]-A,ry=a.by[p+1]-B,sx=b.bx[q+1]-C,sy=b.by[q+1]-D,z=rx*sy-ry*sx,m=hyp(rx,ry)*hyp(sx,sy)||1;if(Math.abs(z)/m<.09)continue;const t=((C-A)*sy-(D-B)*sx)/z,v=((C-A)*ry-(D-B)*rx)/z;if(t<0||t>=1||v<0||v>=1)continue;
@@ -90,12 +90,16 @@ function settle(l){for(let i=0;i<=EM;i++){l.x[i]=l.bx[i]+l.dx[i];l.y[i]=l.by[i]+
 function twang(dt){let mv=false;if(!elastic)return mv;for(const l of lines){if(!l.busy)continue;let e=0;const h=dt/4,n=EM;for(let r=0;r<4;r++){for(let i=1;i<n;i++){l.vx[i]+=(-95*l.dx[i]+850*((l.dx[i-1]+l.dx[i+1])/2-l.dx[i])-3.6*l.vx[i])*h;l.vy[i]+=(-95*l.dy[i]+850*((l.dy[i-1]+l.dy[i+1])/2-l.dy[i])-3.6*l.vy[i])*h}for(let i=1;i<n;i++){l.dx[i]+=l.vx[i]*h;l.dy[i]+=l.vy[i]*h}}for(let i=1;i<n;i++)e=Math.max(e,Math.abs(l.dx[i])+Math.abs(l.dy[i]),(Math.abs(l.vx[i])+Math.abs(l.vy[i]))*.1);if(e<.03){l.dx.fill(0);l.dy.fill(0);l.vx.fill(0);l.vy.fill(0);l.busy=false}else mv=true;settle(l)}return mv}
 /* the two kinds of game. Fixed keeps the subway as drawn; elastic starts with bare lines and empty stations */
 function setElastic(on){if(on===elastic)return;elastic=on;for(const s of stations)s.L=[];
-  for(const l of lines){const f=l.trains.map(t=>t.u/(2*l.len));if(on){l.fixed=l.fixed||{len:l.len,m:l.m,x:l.x,y:l.y,nx:l.nx,ny:l.ny,S:l.S,X:l.X};const F=l.fixed,at0=x=>{let k=0,m=1e9;F.x.forEach((v,i)=>{const e=Math.abs(v-x);if(e<m){m=e;k=i}});return[F.x[k],F.y[k]]};l.end=[[F.x[0],F.y[0]],at0(4),at0(96),[F.x[F.m],F.y[F.m]]];l.pins=[];l.m=EM;for(const k of['dx','dy','vx','vy'])l[k]=new Float32Array(EM+1);const g=shape_(l);l.bx=g.bx;l.by=g.by;l.len=l.rest=g.len;l.x=new Float32Array(EM+1);l.y=new Float32Array(EM+1);l.nx=new Float32Array(EM+1);l.ny=new Float32Array(EM+1);l.S=[];l.X=[];l.thin=1;l.busy=false;settle(l)}
+  for(const l of lines){const f=l.trains.map(t=>t.u/(2*l.len));if(on){l.fixed=l.fixed||{len:l.len,m:l.m,x:l.x,y:l.y,nx:l.nx,ny:l.ny,S:l.S,X:l.X};const F=l.fixed,on2=new Map(F.S.map(q=>[q.st.i,q.on])),pt=s=>{const u=clamp(s/F.len*F.m,0,F.m-.001),i=u|0,f=u-i;return[F.x[i]+(F.x[i+1]-F.x[i])*f,F.y[i]+(F.y[i+1]-F.y[i])*f]};
+      /* exactly the shape and stops of the drawn line */
+      const Kn=[{s:0},{s:F.len}];for(const q of F.S)Kn.push({s:q.s,st:q.st.i});for(let s=5;s<F.len-3;s+=5)if(!F.S.some(q=>Math.abs(q.s-s)<2.6))Kn.push({s});Kn.sort((a,b)=>a.s-b.s);for(const k of Kn)k.p=pt(k.s);
+      l.m=EM;for(const k of['dx','dy','vx','vy'])l[k]=new Float32Array(EM+1);const g=shape_(l,Kn);l.bx=g.bx;l.by=g.by;l.len=l.rest=g.len;l.x=new Float32Array(EM+1);l.y=new Float32Array(EM+1);l.nx=new Float32Array(EM+1);l.ny=new Float32Array(EM+1);l.S=F.S.map(q=>({st:q.st,on:on2.get(q.st.i)}));l.X=[];l.thin=1;l.busy=false;settle(l);l.knots=Kn}
     else{Object.assign(l,l.fixed);l.thin=1;for(const q of l.S)q.st.L.push(q);for(const x of l.X)Object.assign(x,{ax:0,ay:0,vx:0,vy:0,gap:0,live:0})}
     l.trains.forEach((t,i)=>{t.u=f[i]*2*l.len;t.last=null;t.dwell=0});for(const x of l.X)x.lock.by=null}
-  if(on)for(const l of lines)cross(l);for(const t of trains)placeTrain(t);redo=true}
-function hook(l,k,at_){l.pins.splice(at_,0,k);restring(l);redo=true}
-function unhook(l,i){l.pins.splice(i,1);restring(l);redo=true}
+  if(on)for(const l of lines)restring(l,l.knots);for(const t of trains)placeTrain(t);redo=true}
+/* open the line at a place: what stays on either side, and the shape points in between that give way */
+function openAt(l,at_,pin){const K2=l.knots,own=pin!==undefined?K2[pin]:null;let a=(own?pin:at_)-1,b=own?pin+1:at_;const mid=own?own.i:(K2[Math.max(0,a)].i+K2[Math.min(K2.length-1,b)].i)/2,soft=k=>k&&k.st===undefined&&k.p[0]>9&&k.p[0]<91&&Math.abs(k.i-mid)/EM*l.len<30;while(a>0&&soft(K2[a]))a--;while(b<K2.length-1&&soft(K2[b]))b++;
+  return{left:K2.slice(0,a+1),right:K2.slice(b),span:[...K2.slice(a+1,own?pin:at_),...(own&&own.gone||[]),...K2.slice(own?pin+1:at_,b)]}}
 
 /* ---------- where is land, where is water ---------- */
 const GS=1,GX=-24,GY=0,GW=148,GH=218,ground=new Uint8Array(GW*GH),room=new Uint8Array(GW*GH);

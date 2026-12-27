@@ -166,6 +166,30 @@ for R in meta['rail']:
         q=ls.interpolate(ls.project(Point(x,y)));k=station(q.x,q.y);s2=ls.project(Point(stn[k]))
         if all(k!=z[1] for z in S_):S_.append([round(s2,2),k])
     lines.append(dict(n=R['n'],c=COL[R['n']],g=GRP[R['n']],lane=0,p=np.round(np.array(ls.coords),2).tolist(),s=sorted(S_)))
+# ---- fewer stations: hubs first, then whatever is a thumb's width away from every one kept
+RMIN=7.2
+where=collections.defaultdict(set)
+for i,l in enumerate(lines):
+    for s_,k in l['s']:where[k].add(l['g'])
+jersey={max(l['s'])[1] for l in lines if l['g'] in('PATH','NJ Transit')}
+def rank(k):
+    x,y=stn[k];near=set()
+    for l in lines:
+        if LineString(l['p']).distance(Point(x,y))<1.6:near.add(l['g'])
+    return (-(k in jersey),-len(near),-len(where[k]),abs(y-110))
+keep=[]
+for k in sorted(where,key=rank):
+    if k in jersey or all(math.hypot(stn[k][0]-stn[q][0],stn[k][1]-stn[q][1])>=RMIN for q in keep):keep.append(k)
+ns=[stn[k] for k in keep]
+for l in lines:
+    ls=LineString(l['p']);o=[]
+    for i,(x,y) in enumerate(ns):
+        p=Point(x,y)
+        if (ls.distance(p)<1.6 or keep[i] in jersey and any(k==keep[i] for _,k in l['s'])) and any(math.hypot(stn[k][0]-x,stn[k][1]-y)<4.5 for _,k in l['s']):o.append([round(ls.project(p),2),i])
+    l['s']=sorted(o)
+used=sorted({i for l in lines for _,i in l['s']});ix2={i:j for j,i in enumerate(used)};stn=[ns[i] for i in used]
+for l in lines:l['s']=[[a,ix2[b]] for a,b in l['s']]
+print('closest pair',round(min(math.hypot(a[0]-b[0],a[1]-b[1]) for i,a in enumerate(stn) for b in stn[:i]),2))
 print('stations',len(stn),[(l['n'],round(LineString(l['p']).length),len(l['s']),l['p'][0],l['p'][-1]) for l in lines])
 def poly(g,tol):
     g=g.intersection(LB.buffer(2)).buffer(.12).buffer(-.12);o=[]

@@ -1,0 +1,41 @@
+# tucks the train list and the tools away: a Trains button top left, a Tools button beside Circle. Runs last, on both games
+CSS='''/* folded tools */
+#ui #legend #trainsBtn{min-height:36px;padding:5px 11px;font-size:14px;gap:7px;justify-self:start;background:#F1E7D2;color:#17110F;border-color:#17110F}#ui #legend #trainsBtn[aria-expanded="true"]{background:#17110F;color:#F6EEDD}
+#legend:not(.open)>button:not(#trainsBtn){display:none!important}
+#ui #crowd{display:flex;gap:7px}#ui #crowd button{flex:1 1 auto;min-width:0;min-height:48px;white-space:nowrap}#ui #crowd #toolsBtn{flex:0 0 auto;padding:6px 13px}
+#ui #crowd:has(#shelter) button{padding:6px 7px;font-size:14px;gap:6px}
+#tools:not(.open){display:none}#ui #tools #shelter{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:15px}
+#low{grid-template-columns:minmax(0,1fr)}#tools{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:350px){#ui #crowd:has(#shelter) button,#ui #crowd #toolsBtn{font-size:12.5px;gap:4px;padding:6px 6px}#ui #crowd svg:not(.chev),#ui #crowd #shelter i{display:none}}
+.chev{flex:none;transition:none}[aria-expanded="true"]>.chev{transform:rotate(180deg)}
+</style>'''
+CH='<svg class="chev" width="11" height="8" viewBox="0 0 11 8" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="%s"/></svg>'
+JS='''/* the drawers: trains top left, tools at the bottom. A touch on the map closes them */
+const ROAD={close:'Close road',nocars:'No cars',nowalk:'No walkers',gate:'Timed gate'},opened=(el,b,on)=>{el.classList.toggle('open',on);b.setAttribute('aria-expanded',on)};
+function trainsOpen(on){opened($('legend'),$('trainsBtn'),on)}function toolsOpen(on){opened($('tools'),$('toolsBtn'),on)}
+function named(){const r=ROAD[tool];$('toolsName').textContent=r||'Tools';$('toolsBtn').setAttribute('aria-pressed',!!r);$('toolsBtn').setAttribute('aria-label',r?r+' is on. Turn it off':'Tools');$('toolsBtn').classList.toggle('on',!!r);$('toolsBtn').querySelector('path').setAttribute('d',r?'M2 1l7 6M9 1l-7 6':'M1.5 6l4-4 4 4')}
+/* while it is calm, Shelter in place sits beside Circle. In the evacuation it waits with the tools, unless it is on */
+function dock(){const s=$('shelter'),to=evac&&!shelter?$('tools'):$('crowd');if(s.parentNode!==to)to.prepend(s)}
+$('trainsBtn').onclick=()=>{const on=!$('legend').classList.contains('open');toolsOpen(false);trainsOpen(on)};
+$('toolsBtn').onclick=()=>{if(ROAD[tool]){pick(tool);return}const on=!$('tools').classList.contains('open');trainsOpen(false);toolsOpen(on)};
+cv.addEventListener('pointerdown',()=>{trainsOpen(false);toolsOpen(false)},true);
+'''
+def fold(f):
+    s=open(f).read();assert 'folded tools' not in s
+    def R(a,b):
+        nonlocal s;assert s.count(a)==1,(f,s.count(a),a[:80]);s=s.replace(a,b)
+    R('</style>',CSS)
+    R('aria-label="Train lines"><button id="allLines">','aria-label="Train lines"><button id="trainsBtn" aria-expanded="false">Trains'+CH%'M1.5 2l4 4 4-4'+'</button><button id="allLines">')
+    a=s.index('<div id="crowd">');t=s.index('<div id="tools">');e=s.index('</div></div><div id="result"')
+    crowd,tools=s[a:t].rstrip(),s[t:e]+'</div>\n';assert crowd.endswith('</div>')
+    crowd=crowd[:-6]+'<button id="toolsBtn" aria-expanded="false" aria-controls="tools" aria-label="Tools"><span id="toolsName">Tools</span>'+CH%'M1.5 6l4-4 4 4'+'</button></div>\n'
+    s=s[:a]+crowd+s[e+6:]
+    R('<p id="beat" hidden></p>','<p id="beat" hidden></p>'+tools)
+    R("function setMode(on,quiet)",JS+"function setMode(on,quiet)")
+    R("b.dataset.tool===tool);cv.style.cursor=tool?","b.dataset.tool===tool);named();if(tool)toolsOpen(false);cv.style.cursor=tool?")
+    R("const shelterBtn=()=>{","const shelterBtn=()=>{dock();toolsOpen(false);")
+    R("const showClock=()=>{","const showClock=()=>{dock();")
+    R("$('evacuate').onclick=()=>{newRun();","$('evacuate').onclick=()=>{trainsOpen(false);toolsOpen(false);newRun();")
+    R("<p><b>Panic.</b>","<p><b>Trains.</b> The button at the top left chooses which lines stop.</p><p><b>Tools.</b> Close a road, keep cars or people off it, or put a timed gate on it. Shelter in place moves in here when the evacuation starts.</p><p><b>Panic.</b>")
+    open(f,'w').write(s);print('folded',f)
+if __name__=='__main__':
+    for f in('/home/claude/nyc2/out/index.html','/home/claude/elasticlines/island/index.html'):fold(f)

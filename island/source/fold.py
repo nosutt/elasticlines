@@ -36,6 +36,12 @@ def fold(f):
     R("const showClock=()=>{","const showClock=()=>{dock();")
     R("$('evacuate').onclick=()=>{newRun();","$('evacuate').onclick=()=>{trainsOpen(false);toolsOpen(false);newRun();")
     R("<p><b>Panic.</b>","<p><b>Trains.</b> The button at the top left chooses which lines stop.</p><p><b>Tools.</b> Close a road, keep cars or people off it, or put a timed gate on it. Shelter in place moves in here when the evacuation starts.</p><p><b>Panic.</b>")
+    # with Circle on, a drag that starts right on a boat, a chopper or an end of its route moves it. A plain tap there still sends the crowd
+    R("if(tool&&!touches.size){drawing=","if(tool==='circle'&&!touches.size&&!held){const h=under(x,y),p=h&&(h.part==='a'?h.v.A:h.part==='b'?h.v.B:h.part==='craft'&&[h.v.x,h.v.y]);if(p&&hyp(p[0]-x,p[1]-y)<px(16)){h.id=e.pointerId;h.circ=true;h.cx=e.clientX;h.cy=e.clientY;take(h,x,y);return}}\n  if(tool&&!touches.size&&!held){drawing=")
+    # a finger that curls round was drawing a circle after all: put the boat back and carry on as a circle
+    R("function carry(e){","function curls(h,x,y){const P=h.trail=h.trail||[[h.x0,h.y0]],l=P[P.length-1];if(hyp(x-l[0],y-l[1])<px(7))return false;P.push([x,y]);const n=P.length;if(n>2){const a=P[n-3],b=P[n-2],c=P[n-1],u=b[0]-a[0],w=b[1]-a[1],s=c[0]-b[0],t=c[1]-b[1];h.turn=(h.turn||0)+Math.atan2(u*t-w*s,u*s+w*t)}return Math.abs(h.turn||0)>2.6}\nfunction unhold(e){const h=held,v=h.v;held=null;sel=null;if(h.moved){[v.A,v.B,v.via]=h.save;v.path=routeOf(v,[v.A,...v.via,v.B])}drawing=h.trail;tapStart={x:h.cx,y:h.cy};touches.set(e.pointerId,P2(e));grab();dirty=true}\nfunction carry(e){if(held.circ&&curls(held,...world(e)))return unhold(e);")
+    R("if(h.moved)letGo();else{held=null;","if(h.moved)letGo();else if(h.circ){held=null;sel=null;if(n==='pointerup'){const q=world(e);lasso([q],q[0],q[1])}}else{held=null;")
+    R("<b>Ferries and helicopters.</b>","<b>Ferries and helicopters.</b> You can move these while Circle is on.")
     open(f,'w').write(s);print('folded',f)
 if __name__=='__main__':
     for f in('/home/claude/nyc2/out/index.html','/home/claude/elasticlines/island/index.html'):fold(f)

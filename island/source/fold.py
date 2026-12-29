@@ -42,8 +42,6 @@ def fold(f):
     R("function carry(e){","function curls(h,x,y){const P=h.trail=h.trail||[[h.x0,h.y0]],l=P[P.length-1];if(hyp(x-l[0],y-l[1])<px(7))return false;P.push([x,y]);const n=P.length;if(n>2){const a=P[n-3],b=P[n-2],c=P[n-1],u=b[0]-a[0],w=b[1]-a[1],s=c[0]-b[0],t=c[1]-b[1];h.turn=(h.turn||0)+Math.atan2(u*t-w*s,u*s+w*t)}return Math.abs(h.turn||0)>2.6}\nfunction unhold(e){const h=held,v=h.v;held=null;sel=null;if(h.moved){[v.A,v.B,v.via]=h.save;v.path=routeOf(v,[v.A,...v.via,v.B])}drawing=h.trail;tapStart={x:h.cx,y:h.cy};touches.set(e.pointerId,P2(e));grab();dirty=true}\nfunction carry(e){if(held.circ&&curls(held,...world(e)))return unhold(e);")
     R("if(h.moved)letGo();else{held=null;","if(h.moved)letGo();else if(h.circ){held=null;sel=null;if(n==='pointerup'){const q=world(e);lasso([q],q[0],q[1])}}else{held=null;")
     R("<b>Ferries and helicopters.</b>","<b>Ferries and helicopters.</b> You can move these while Circle is on.")
-    nm='Evacuate NYC' if 'nyc2' in f else 'Evacuate'
-    R('<meta name="apple-mobile-web-app-capable" content="yes">','<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="'+nm+'">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">')
     open(f,'w').write(s);print('folded',f)
 if __name__=='__main__':
     for f in('/home/claude/nyc2/out/index.html','/home/claude/elasticlines/island/index.html'):fold(f)

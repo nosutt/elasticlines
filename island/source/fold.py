@@ -44,6 +44,8 @@ def fold(f):
     R("<b>Ferries and helicopters.</b>","<b>Ferries and helicopters.</b> You can move these while Circle is on.")
     # a saved copy of the page checks for a newer one and moves to it, once
     i=s.index('<style');s=s[:i]+"""<script>(b=>{if(!/^\\d+$/.test(b)||!/^http/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():b).then(v=>{v=v.trim();const q=new URLSearchParams(location.search);if(/^\\d+$/.test(v)&&+v>+b&&q.get('v')!==v&&!(window.G&&G.evac)){q.set('v',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})})('BUILDID')</script>\n"""+s[i:]
+    # trains waiting on each other at crossings: whoever has stood still for a few seconds goes, so nothing locks up
+    R("  for(const x of l.X){const d=(x.s-p.s)*p.d;if(d<-len","  if(t.v<.2)t.jam=(t.jam||0)+dt;else t.jam=Math.max(0,(t.jam||0)-dt*.5);if(t.jam>2.2){t.jam=0;t.free=3.2}if(t.free>0)t.free-=dt;else for(const x of l.X){const d=(x.s-p.s)*p.d;if(d<-len")
     # nothing opens by itself: the instructions wait behind How to play
     import re
     s,n=re.subn(r"say\('Try the controls while it is calm\.',6\);\{let seen=true;.*?help\(true\)\}","/* calm */",s);assert n==1,f

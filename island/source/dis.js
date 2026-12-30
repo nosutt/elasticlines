@@ -8,6 +8,16 @@ const bad=(x,y,pad=0)=>{if(DP(y)<front+pad)return true;const d=doom[gcell(x,y)];
 const cells=(x,y,r,f)=>{for(let j=Math.floor((y-r-GY)/GS);j<=(y+r-GY)/GS;j++)for(let i=Math.floor((x-r-GX)/GS);i<=(x+r-GX)/GS;i++){if(i<0||j<0||i>=GW||j>=GH)continue;const d=hyp(GX+(i+.5)*GS-x,GY+(j+.5)*GS-y);if(d<=r)f(j*GW+i,d)}};
 /* the city and its bridges can be scarred. Open water can't */
 let solid=null;const scar=(x,y,r)=>{if(!solid){solid=ground.map(g=>g===1?1:0);for(let e=0;e<ne;e++)if(ety[e]===3||ety[e]===5)for(let s=0;s<=eL[e];s+=.5){at(e,s,tmp);cells(tmp.x,tmp.y,eh[e]+.7,c=>{solid[c]=1})}}cells(x,y,r,c=>{if(solid[c]&&(doom[c]>evT||RUB&&evT-doom[c]>1)){doom[c]=evT;doomNew=true}})};
+/* does this track still lead off the map from here, going this way? */
+const gq={};function goes(l,s,d){for(let q=s;q>0&&q<l.len;q+=d*1.6){lp(l,q,gq);if(onLand(gq.x,gq.y)===1&&(DP(gq.y)<front+2||doom[gcell(gq.x,gq.y)]<=evT+3))return false}return d>0?l.out1:l.out0}
+/* a line cut on both sides takes nobody anywhere, so nobody waits for it */
+let cutAt=0;function cuts(dt){if(BIG||RUB||DID==='flood'||DID==='virus'||(cutAt-=dt)>0)return;cutAt=1;for(const l of lines)for(const q of l.S){const c=!goes(l,q.s,1)&&!goes(l,q.s,-1);if(c!==!!q.cut){q.cut=c;redo=true}}for(const s of stations)s.cut=s.L.some(q=>q.on)&&s.L.every(q=>!q.on||q.cut)}
+const shutSt=s=>bad(s.x,s.y,4)||s.cut;
+/* turn round where it stands: the last car becomes the first, and it slides over to the other track */
+function turnBack(t,p,len){const l=t.l,L=l.len,held=T-(t.tb===undefined?-99:t.tb)<5;/* danger at both ends: it stays put and lets everyone off */
+  if((held&&!(BIG&&DID==='flood')||DID!=='flood'&&!goes(l,p.s,-p.d))&&t.riders.some(Boolean)){const c=t.cars[2]||t.cars[0],n=nearNode(c.x,c.y,k=>!bad(NX[k],NY[k],3)&&adj[k].some(e=>!wet[e]));if(n>=0&&hyp(NX[n]-c.x,NY[n]-c.y)<9){for(const r of t.riders)if(r){unmark(r);r.at=null;r.t=null;r.e=undefined;r.n=n;r.st='mill';r.w=rand(0,.8);r.fresh=0;r.walks=1}t.riders=[];if(!l.told){l.told=1;say(`The ${lname(l)} line is cut off. Everyone is getting off.`,4)}}}
+  if(held){t.v=0;t.dwell=1.5;return}t.tb=T;
+  const s=clamp(p.s-p.d*len,.01,L-.01);t.u=p.d>0?2*L-s:s;t.swT=1.1;/* everyone keeps their own seat */const N=[];for(const r of t.riders)if(r){r.k=7-r.k;N[r.k]=r}t.riders=N}
 const onFoot=p=>p.st==='walk'||p.st==='wait'||p.st==='mill'||p.st==='stand';
 /* where the most people are standing around, seen from a place */
 function crowdNear(x,y,far,skip){const B=new Map();for(const p of people)if(onFoot(p)&&onLand(p.x,p.y)===1){const k=(p.x/6|0)*1000+(p.y/6|0),b=B.get(k);if(b){b[0]++;b[1]+=p.x;b[2]+=p.y}else B.set(k,[1,p.x,p.y])}let best=null,m=0;for(const[n,a,b]of B.values()){const X=a/n,Y=b/n;if(skip&&skip.some(s=>hyp(s[0]-X,s[1]-Y)<9))continue;const w=n/(1+hyp(X-x,Y-y)/far);if(w>m){m=w;best=[X,Y,n]}}return best}

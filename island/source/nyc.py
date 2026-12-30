@@ -22,6 +22,10 @@ for k in("i=s.index('<div id=\"mode\"')","R('/* folded tools */'","R(\"function 
 a=src.index("# ---------- disasters");blk=src[a:src.index("if LIVE:\n    out=",a)]
 DISASTERS=True
 blk=blk.replace("    PLAIN={","    PLAIN={'nyc':LV['nyc']['help'].split('</p>',1)[1],",1);exec(blk)
+# a rider whose stop is gone gets off at the next one
+R("r.goal&&!r.goal.L.some(q=>q.l===l&&q.on))){","r.goal&&(bad(r.goal.x,r.goal.y,4)||!r.goal.L.some(q=>q.l===l&&q.on)))){")
+# where many lines cross, their wobbles add up: keep the total gentle
+R("o.x+=x.ax*w;o.y+=x.ay*w}return o}","rx+=x.ax*w;ry+=x.ay*w}const m=hyp(rx,ry),c=Z.tW*.8;if(m>0){const k=c*Math.tanh(m/c)/m;o.x+=rx*k;o.y+=ry*k}return o}");R("function ripple(l,s,o){","function ripple(l,s,o){let rx=0,ry=0;")
 # back to New York's own numbers and directions
 R("time:DI.time||300","time:600");R("(q0.y<front+2&&q0.y<q1.y||","(dp(q0.y)<front+2&&q0.y>q1.y||");R("if(b.y1<front||b.crush","if(dp(b.y0)<front||b.crush")
 R("LID==='manhattan'&&DID==='flood'&&\"https","DID==='flood'&&\"https");R("(LID==='manhattan'&&DID==='flood'?'':'?level='+LID+'&d='+DID)","(DID==='flood'?'':'?d='+DID)")

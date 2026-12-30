@@ -1,5 +1,4 @@
 """One page, several maps. Takes the finished Manhattan game and makes everything that was about Manhattan come from LEVEL. Manhattan itself plays exactly as before."""
-SPREAD='r=.62*Math.sqrt(i)';SPREAD_V='1.0'
 import re,json,os,shutil,sys
 LIVE='live' in sys.argv;DISASTERS=True
 s=open('/home/claude/levels/base.html').read()
@@ -48,7 +47,7 @@ if DISASTERS:
      'flood':dict(name='Flood'),
      'waves':dict(name='Two waves',sea='The sea is coming from the north, and then from the south.',go='Get everyone out through the middle.',help='<p><b>Two waves.</b> The first comes from the north. After two minutes a second comes from the south. The middle stays dry the longest.</p>'),
      'fire':dict(name='Fire',warn='The city is on fire',took='The fire took',sea='A fire has started.',go='Get people out ahead of it.',help='<p><b>Fire.</b> It can start on any block, and it jumps from block to block. It runs faster with the wind. Both are different every game. A road closed to everyone is a firebreak, and slows it down. So does a park.</p>'),
-     'virus':dict(name='Virus',warn='An outbreak has started',took='The virus stopped',sea='A virus is spreading.',go='Get the healthy out. Green means sick.',help='<p><b>Virus.</b> Green people are sick. About ten seconds after they turn green, they start to infect anyone close to them. They die in about 40 seconds, even on a boat or a train. A sick person who gets out does not count as saved. Nobody catches it indoors, so shelter in place slows it down. </p><p><b>Separate them.</b> Circle a mixed crowd. The first tap sends the sick, and the second tap sends the healthy. To send the healthy first, tap inside the circle. People you send to an open spot stand apart, so they are safer there. If one of them turns green, circle that crowd again and send the green one away.</p><p>At 0:00 the city is sealed, and everyone still in it is lost.</p>'),
+     'virus':dict(name='Virus',warn='An outbreak has started',took='The virus stopped',sea='A virus is spreading.',go='Get the healthy out. Green means sick.',help='<p><b>Virus.</b> Green people are sick. About ten seconds after they turn green, they start to infect anyone close to them. They die in about 40 seconds, even on a boat or a train. A sick person who gets out does not count as saved. Nobody catches it indoors, so shelter in place slows it down. A circle picks up everyone inside it, sick or healthy, so who you circle together is up to you.</p><p>At 0:00 the city is sealed, and everyone still in it is lost.</p>'),
      'kraken':dict(name='Kraken',warn='Something is coming ashore',took='The kraken took',sea='Something huge is swimming toward the city.',go='It goes where the biggest crowd is.',help='<p><b>Kraken.</b> It climbs out of the sea and heads for the biggest crowd. It crushes blocks, blocks streets for a while, and sinks boats. People run a little faster than it does, so you can use one crowd to lead it away from another.</p><p>At 0:00 everyone still in the city is lost.</p>'),
      'meteors':dict(name='Meteors',warn='Meteors are falling',took='A meteor hit',sea='Meteors are falling.',go='A red circle shows where the next one lands.',help='<p><b>Meteors.</b> A red circle shows where each one will land. You have about six seconds to move people out of it. They fall faster as time goes on, and craters block streets for a while.</p><p>At 0:00 everyone still in the city is lost.</p>'),
      'nuke':dict(name='Nuke',warn='A bomb is hidden in the city',took='The radiation took',sea='A bomb is hidden somewhere in the city.',go='Nobody knows where it is, or when it goes off.',help='<p><b>Nuke.</b> A bomb is hidden somewhere in the city, in a different place every game. It goes off without warning, some time in the first two minutes. Then the radiation spreads outward from it, until it covers nearly everything. Watch where it starts, and get people away from it.</p>'),
@@ -78,25 +77,10 @@ if DISASTERS:
     R("const b=p.hb;b.n++;","const b=p.hb;b.n++;if(p.sick)(b.ail=b.ail||[]).push([p.sick,p.k0]);")
     R("function relay(){","function relay(){if(DNOW.fence)DNOW.fence();")
     R("if(!over&&(!left||!leftIn()))finish();","if(!over&&(!left||!leftIn()))finish();")
-    # virus: one circle pulls the sick and the healthy apart. The first tap sends the sick, the next one the healthy
-    R("function circle(P){const M=people.filter(p=>canMark(p)&&pip(P,p.x,p.y));if(!M.length)return 0;","function circle(P){const A=people.filter(p=>canMark(p)&&pip(P,p.x,p.y));if(!A.length)return 0;if(DID==='virus'){const S=A.filter(p=>p.sick),H=A.filter(p=>!p.sick);if(H.length)mark(P,H);if(S.length)mark(P,S,1)}else mark(P,A);tidy();return A.length}\nfunction mark(P,M,ill){")
-    R(SPREAD,"r=(DID==='virus'?"+SPREAD_V+":"+SPREAD[2:].split('*')[0]+")*Math.sqrt(i)")
-    R("const used=new Set(groups.map(g=>g.c));","const used=new Set(groups.map(g=>g.c));if(DID==='virus')used.add(3);")
-    R("const g={c:k,ink:GCOL[k],","if(ill)k=9;const g={ill:!!ill,c:k,ink:ill?SICK:GCOL[k],")
-    R("p.halt=1;p.path=null}groups.push(g);active=g;tidy();return M.length}","p.halt=1;p.path=null}groups.push(g);active=g}")
-    R("const nextInk=()=>{const u=new Set(groups.map(g=>g.c));","const nextInk=()=>{const u=new Set(groups.map(g=>g.c));if(DID==='virus')u.add(3);")
-    R("if(!g.go){const a=clamp((WAIT-(g.idle||0))/1.2,0,1);","if(!g.go){if(g!==active&&active&&active.poly===g.poly)continue;const a=clamp((WAIT-(g.idle||0))/1.2,0,1);")
-    R("poly:P.concat([P[0]]),","poly:ill&&active&&!active.go&&active.src===P?active.poly:P.concat([P[0]]),src:P,")
-    R("if(n)for(const g of groups)g.idle=0;return say(","if(n)for(const g of groups)g.idle=0;if(n&&DID==='virus')return say(askV(),8);return say(")
-    R("dirty=true;return say('Now tap where this crowd should go.',5)}","dirty=true;return say(DID==='virus'?askV():'Now tap where this crowd should go.',5)}")
-    R("function lasso(P,x,y){","""/* who is waiting to be sent, and who goes on the next tap */
-const headN=g=>(people.filter(p=>p.grp===g).length*K.each).toLocaleString('en-US'),askV=()=>{const g=active,o=groups.find(q=>q!==g&&!q.go&&q.poly===g.poly);return`${headN(g)} ${g.ill?'sick':'healthy'}${o?`, ${headN(o)} ${o.ill?'sick':'healthy'}`:''}. Tap where the ${g.ill?'sick':'healthy'} should go.`};
-function lasso(P,x,y){""")
-    R("const n=sendGroup(active,kind,node,X,Y);dirty=true;say(","const was=active,n=sendGroup(active,kind,node,X,Y);dirty=true;if(DID==='virus'){for(const g of groups)g.idle=0;return say(active&&active.poly===was.poly?`Now tap where the ${headN(active)} ${active.ill?'sick':'healthy'} should go.`:`${(n*K.each).toLocaleString('en-US')} ${was.ill?'sick':'healthy'} people are going to ${name}.`,active?8:4)}say(")
     # pictures
     R("if(evac&&front>-5)sea(1);","if(evac&&front>-5)sea(1);if(evac)drawDoom();")
     R("  gl.blendFunc(gl.DST_COLOR,gl.ZERO);const u=use(pVig)","  if(evac)drawDis();\n  gl.blendFunc(gl.DST_COLOR,gl.ZERO);const u=use(pVig)")
-    R("r=Z.dot*p.r*(p.kid?.78:1);if(p.grp)","r=Z.dot*p.r*(p.kid?.78:1);if(p.sick){disc(p.x,p.y,r*1.32,p.grp?p.grp.ill?INK.light:p.grp.ink:INK.black);disc(p.x,p.y,r*.95,SICK)}else if(p.grp)")
+    R("r=Z.dot*p.r*(p.kid?.78:1);if(p.grp)","r=Z.dot*p.r*(p.kid?.78:1);if(p.sick){disc(p.x,p.y,r*1.32,p.grp?p.grp.ink:INK.black);disc(p.x,p.y,r*.95,SICK)}else if(p.grp)")
     R("if(p.grp)disc(p.x,p.y,Z.tW*.2,p.grp.ink,1)}","if(p.sick)disc(p.x,p.y,Z.tW*.2,SICK,1);else if(p.grp)disc(p.x,p.y,Z.tW*.2,p.grp.ink,1)}")
     R("disc(x,y,r,p.grp?p.grp.ink:INK.light)","disc(x,y,r,p.sick?SICK:p.grp?p.grp.ink:INK.light)")
     # words

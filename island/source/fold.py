@@ -42,6 +42,8 @@ def fold(f):
     R("function carry(e){","function curls(h,x,y){const P=h.trail=h.trail||[[h.x0,h.y0]],l=P[P.length-1];if(hyp(x-l[0],y-l[1])<px(7))return false;P.push([x,y]);const n=P.length;if(n>2){const a=P[n-3],b=P[n-2],c=P[n-1],u=b[0]-a[0],w=b[1]-a[1],s=c[0]-b[0],t=c[1]-b[1];h.turn=(h.turn||0)+Math.atan2(u*t-w*s,u*s+w*t)}return Math.abs(h.turn||0)>2.6}\nfunction unhold(e){const h=held,v=h.v;held=null;sel=null;if(h.moved){[v.A,v.B,v.via]=h.save;v.path=routeOf(v,[v.A,...v.via,v.B])}drawing=h.trail;tapStart={x:h.cx,y:h.cy};touches.set(e.pointerId,P2(e));grab();dirty=true}\nfunction carry(e){if(held.circ&&curls(held,...world(e)))return unhold(e);")
     R("if(h.moved)letGo();else{held=null;","if(h.moved)letGo();else if(h.circ){held=null;sel=null;if(n==='pointerup'){const q=world(e);lasso([q],q[0],q[1])}}else{held=null;")
     R("<b>Ferries and helicopters.</b>","<b>Ferries and helicopters.</b> You can move these while Circle is on.")
+    # a saved copy of the page checks for a newer one and moves to it, once
+    i=s.index('<style');s=s[:i]+"""<script>(b=>{if(!/^\\d+$/.test(b)||!/^http/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():b).then(v=>{v=v.trim();const q=new URLSearchParams(location.search);if(/^\\d+$/.test(v)&&+v>+b&&q.get('v')!==v&&!(window.G&&G.evac)){q.set('v',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})})('BUILDID')</script>\n"""+s[i:]
     # nothing opens by itself: the instructions wait behind How to play
     import re
     s,n=re.subn(r"say\('Try the controls while it is calm\.',6\);\{let seen=true;.*?help\(true\)\}","/* calm */",s);assert n==1,f

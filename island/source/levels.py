@@ -1,6 +1,6 @@
 """One page, several maps. Takes the finished Manhattan game and makes everything that was about Manhattan come from LEVEL. Manhattan itself plays exactly as before."""
 import re,json,os,shutil,sys
-LIVE='live' in sys.argv;DISASTERS=not LIVE
+LIVE='live' in sys.argv;DISASTERS=True
 s=open('/home/claude/levels/base.html').read()
 def R(a,b,n=1):
     global s;assert s.count(a)==n,(s.count(a),a[:90]);s=s.replace(a,b)
@@ -14,7 +14,7 @@ LV={
    help='<p>Two islands. The sea comes from the north, so the north island goes under first.</p><p><b>The squeeze.</b> The north island has no road out. Its people must cross the Mill Bridge or the Market Bridge to the south island, or leave by train, boat or helicopter. Both bridges start closed to cars, so walkers can move.</p><p><b>Ways out.</b> The West Tunnel and the East Bridge, both on the south island. Four train lines leave the islands.</p>',
    craft=[['boat',[17,70],[7,74],.3],['boat',[78,74],[95,78],.6],['boat',[24,122],[7,124],.2],['boat',[82,120],[96,118],.5],['heli',[48,60],[104,60],.4],['heli',[40,84],[0,88],.7]])}
 if LIVE:LV['manhattan']['data']='island-data.js'
-R('<script src="island-data.js"></script>','<script>const LEVELS='+json.dumps(LV,ensure_ascii=False).replace('</','<\\/')+",LID=(q=>LEVELS[q]?q:'manhattan')(new URLSearchParams(location.search).get('level')),LEVEL=LEVELS[LID];document.title='Evacuate: '+LEVEL.name;document.write('<script src=\"'+LEVEL.data+'\"><\\/script>')</script>")
+R('<script src="island-data.js"></script>','<script>const LEVELS='+json.dumps(LV,ensure_ascii=False).replace('</','<\\/')+",LID=(q=>LEVELS[q]?q:'manhattan')(new URLSearchParams(location.search).get('level')),LEVEL=LEVELS[LID];document.title='Evacuate: '+LEVEL.name;document.write('<script src=\"'+LEVEL.data+'?v=BUILDID'+'\"><\\/script>')</script>")
 R('<title>Evacuate Manhattan</title>','<title>Evacuate</title>')
 R('A moving ink map of lower Manhattan','A moving ink map of an island city');R('Leave Manhattan now.','Leave the island now.');R('Drawing Manhattan','Drawing the map')
 R('<h2>Get them off Manhattan</h2>'+help_,'<h2 id="hTitle"></h2><div id="hWays"></div>')

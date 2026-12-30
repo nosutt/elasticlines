@@ -650,6 +650,10 @@ function stationAt(x,y){const R=shelter&&covered(x,y)?px(13):px(TAPR);let b=R,s=
   for(const v of craft)if(v.st!=='sink')for(const p of[v.A,v.B])if(hyp(p[0]-x,p[1]-y)<b)return null;for(const f of fences){at(f.e,f.s,tmp);if(hyp(tmp.x-x,tmp.y-y)<b)return null}return s}
 function toggle(s){if(!s.L.length)return say('Pull a line here to hook it.',3);const on=!s.L.some(q=>q.on);for(const q of s.L)q.on=on;s.pop=performance.now();redo=true;legend();dirty=true;say(on?'Station open. Trains stop here.':'Station closed. Trains run straight past.',3)}
 const drag=()=>{const o=press;press=null;down(o)};
+{let pan=null;const own=e=>{e.preventDefault();e.stopImmediatePropagation()},end=e=>{if(!pan)return;pan=null;cv.style.cursor=pan0;own(e)};let pan0='';
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==1)return;own(e);cv.setPointerCapture(e.pointerId);pan=XY(e);pan0=cv.style.cursor;cv.style.cursor='grabbing'},true);
+cv.addEventListener('pointermove',e=>{if(!pan)return;if(!(e.buttons&4))return end(e);own(e);const q=XY(e);cam.x-=(q[0]-pan[0])/scale;cam.y-=(q[1]-pan[1])/scale;pan=q;setCam();dirty=true},true);
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,end,true);for(const n of['mousedown','auxclick'])cv.addEventListener(n,e=>{if(e.button===1)e.preventDefault()})}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const o={clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId};
   if(e.isPrimary){touches.clear();drawing=rubbing=tapStart=press=null;if(held&&held.id===undefined)held=null}else if(press)drag();
   if(!touches.size&&!held&&!pull&&(!tool||tool==='circle'&&!active)){const[x,y]=world(o),s=stationAt(x,y);if(s){press={...o,s};return}}down(o)});

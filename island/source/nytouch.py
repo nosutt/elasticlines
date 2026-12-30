@@ -1,0 +1,5 @@
+from playwright.sync_api import sync_playwright as S
+with S() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files']);g=b.new_page(viewport={'width':395,'height':760});g.on('pageerror',lambda e:print('ERR',e.message[:200]));g.route('**/rpc/**',lambda r:r.abort());g.goto('file:///home/claude/nyc2/out/index.html?film&d=virus');g.wait_for_function('window.G')
+    print(g.evaluate("""()=>{G.startEvac();for(let i=0;i<60*24;i++){G.step(1/24);G.left-=1/24}const s=G.people.filter(p=>p.sick&&p.st==='walk')[5],P=[];for(let a=0;a<14;a++)P.push([s.x+8*Math.cos(a/14*6.283),s.y+8*Math.sin(a/14*6.283)]);P.push(P[0]);const h=()=>document.querySelector('#hint').textContent,o=[];G.lasso(P,P[0][0],P[0][1]);o.push(h());G.lasso([[s.x+12,s.y]],s.x+12,s.y);o.push(h());G.lasso([[s.x-6,s.y-14]],s.x-6,s.y-14);o.push(h());G.advance(1/12);return o}"""))
+    g.click('text=How to play') if g.is_visible('text=How to play') else None;g.wait_for_timeout(300);print(g.evaluate("document.querySelector('#hWays').textContent.slice(0,900)"))

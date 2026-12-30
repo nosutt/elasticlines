@@ -20,7 +20,7 @@ R("const url=location.origin+location.pathname","const url=location.origin+locat
 for k in("i=s.index('<div id=\"mode\"')","R('/* folded tools */'","R(\"function setMode(on,quiet)\"","R(\"$('mode').hidden=true;\""):
     a=src.index(k);exec(src[a:src.index('\n',a)])
 a=src.index("# ---------- disasters");blk=src[a:src.index("if LIVE:\n    out=",a)]
-DISASTERS=True
+DISASTERS=True;SPREAD='r=.36*Math.sqrt(i)';SPREAD_V='.6'
 blk=blk.replace("    PLAIN={","    PLAIN={'nyc':LV['nyc']['help'].split('</p>',1)[1],",1);exec(blk)
 # a rider whose stop is gone gets off at the next one
 R("r.goal&&!r.goal.L.some(q=>q.l===l&&q.on))){","r.goal&&(bad(r.goal.x,r.goal.y,4)||!r.goal.L.some(q=>q.l===l&&q.on)))){")

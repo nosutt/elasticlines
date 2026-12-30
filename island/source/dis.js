@@ -22,6 +22,8 @@ const onFoot=p=>p.st==='walk'||p.st==='wait'||p.st==='mill'||p.st==='stand';
 /* where the most people are standing around, seen from a place */
 function crowdNear(x,y,far,skip){const B=new Map();for(const p of people)if(onFoot(p)&&onLand(p.x,p.y)===1){const k=(p.x/6|0)*1000+(p.y/6|0),b=B.get(k);if(b){b[0]++;b[1]+=p.x;b[2]+=p.y}else B.set(k,[1,p.x,p.y])}let best=null,m=0;for(const[n,a,b]of B.values()){const X=a/n,Y=b/n;if(skip&&skip.some(s=>hyp(s[0]-X,s[1]-Y)<9))continue;const w=n/(1+hyp(X-x,Y-y)/far);if(w>m){m=w;best=[X,Y,n]}}return best}
 const LO=blocks.reduce((a,b)=>Math.min(a,b.y0),1e9),HI=blocks.reduce((a,b)=>Math.max(a,b.y1),-1e9),XL=blocks.reduce((a,b)=>Math.min(a,b.x0),1e9),XH=blocks.reduce((a,b)=>Math.max(a,b.x1),-1e9);
+/* how long a sick person lasts */const ILL=k=>(32+k*14)*(BIG?1.1:1);
+function getOff(p){if(p.st==='ride'){for(const t of trains){const k=t.riders.indexOf(p);if(k>=0)t.riders[k]=null}}else if(p.st==='fly')for(const v of craft){const k=v.riders.indexOf(p);if(k>=0){v.riders.splice(k,1);p.x=v.x;p.y=v.y}}p.t=null}
 let DD={};const MR=(a,b)=>a+Math.random()*(b-a);   /* true chance: different every game */
 const holdouts=()=>{for(const b of homes)if(b.k&&!b.open)b.leave=b.hit+K.lead*{church:52,school:58,hospital:74}[b.k]};
 const DIS={
@@ -43,7 +45,10 @@ const DIS={
    fence(){if(evac)this.burn()}},
  virus:{start(){DD={next:0};const S=homes.filter(b=>!b.k&&b.n>4).sort((a,b)=>a.y0-b.y0),n=S.length;for(const f of BIG?[.06,.2,.34,.48,.62,.76,.9]:[.18,.5,.82])S[f*n|0].ill=1;let k=0;for(const p of people)if(onFoot(p)&&k<(BIG?24:8)&&rnd()<.12){p.sick=evT+.01;k++}},
    tick(dt){if((DD.next-=dt)>0)return;DD.next=.25;const B=new Map(),VR=BIG?1.15:1.9,VC=VR*1.16,K2=(x,y)=>((x+40)/VC|0)*1000+((y+40)/VC|0);for(const p of people)if(p.sick&&evT-p.sick>3&&onFoot(p)){const k=K2(p.x,p.y);B.has(k)?B.get(k).push(p):B.set(k,[p])}
-     for(const p of people){if(p.sick){if(evT-p.sick>(58+p.k0*26)*TS&&(onFoot(p)||p.st==='ride')){if(p.st==='ride'){p.sick=evT-40;continue}lose(p);if(!DD.d){DD.d=1;say('People are dying of the virus. Keep the green ones away from the rest.',6)}}continue}if(!onFoot(p))continue;const i=(p.x+40)/VC|0,j=(p.y+40)/VC|0;let hit=0;for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++){const L=B.get((i+a)*1000+j+b);if(L)for(const q of L)if(hyp(q.x-p.x,q.y-p.y)<VR&&rnd()<(BIG?.010:.035)){hit=1;break}}if(hit)p.sick=evT}
+     /* the sick die when their time is up, wherever they are: in the street, on a train, on a boat, or indoors */
+     let d=0;for(const p of people){if(p.sick){if(evT-p.sick>ILL(p.k0)&&p.st!=='out'&&p.st!=='gone'&&p.st!=='swim'){getOff(p);lose(p);tally.virus=(tally.virus||0)+1;d++}continue}if(!onFoot(p))continue;const i=(p.x+40)/VC|0,j=(p.y+40)/VC|0;let hit=0;for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++){const L=B.get((i+a)*1000+j+b);if(L)for(const q of L)if(hyp(q.x-p.x,q.y-p.y)<VR&&rnd()<(BIG?.010:.035)){hit=1;break}}if(hit)p.sick=evT}
+     for(const b of homes)if(b.ail&&b.ail.length){const m=b.ail.filter(q=>evT-q[0]<=ILL(q[1])),k=Math.min(b.n,b.ail.length-m.length);b.ail=m;if(k&&!b.gone){b.n-=k;lost+=k;tally.virus=(tally.virus||0)+k;d+=k}}
+     if(d&&!DD.d){DD.d=1;say('People are dying of the virus. Keep the green ones away from the rest.',6)}
      for(const R of[...trains.map(t=>t.riders),...craft.map(v=>v.riders)]){const s=R.filter(r=>r&&r.sick).length;if(s)for(const r of R)if(r&&!r.sick&&rnd()<.004*s)r.sick=evT}}},
  kraken:{start(){const c=homes.reduce((a,b)=>b.c[1]<a.c[1]?b:a).c;DD={x:BIG?26:c[0]+18,y:BIG?200:LO-34,ux:BIG?.6:0,uy:BIG?-.8:1,v:0,next:0,goal:null,at:10,T:[]}},
    tick(dt){const k=DD;if(evT<k.at)return;if(!k.said){k.said=1;say('Something is climbing out of the sea.',5)}if((k.next-=dt)<0||!k.goal){k.next=5;const c=crowdNear(k.x,k.y,26*SZ);k.goal=c||[50,(LO+HI)/2]}

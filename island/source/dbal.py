@@ -8,7 +8,7 @@ JS="""(skill)=>{const TS=G.K.time/300,BIG=TS>1.5,N=G.K.time*24,out=[];
  const isBad=(x,y,l)=>G.bad(x,y,l*.8);
  for(let i=0;i<N;i++){G.step(1/24);G.left=Math.max(0,G.left-1/24);if(!skill)continue;const s=i/24;
   while(k<n0&&k/n0<s/T){const b=H[k++];if(b.held)G.release(b,...b.c)}
-  if(i%(BIG?32:96)===16){const P=G.people.filter(p=>!p.grp&&(!p.sick||G.evT-p.sick<4)&&['walk','wait','mill'].includes(p.st)&&!isBad(p.x,p.y,2)&&G.onLand(p.x,p.y)===1),sick=G.people.filter(p=>p.sick&&G.evT-p.sick>4);let best=null,m=0;for(const p of P){const n=P.filter(q=>Math.hypot(q.x-p.x,q.y-p.y)<6).length-3*sick.filter(q=>Math.hypot(q.x-p.x,q.y-p.y)<6.5).length;if(n>m){m=n;best=p}}
+  if(i%(BIG?32:96)===16){const P=G.people.filter(p=>!p.grp&&(!p.sick||false)&&['walk','wait','mill'].includes(p.st)&&!isBad(p.x,p.y,2)&&G.onLand(p.x,p.y)===1),sick=G.people.filter(p=>p.sick&&true);let best=null,m=0;for(const p of P){const n=P.filter(q=>Math.hypot(q.x-p.x,q.y-p.y)<6).length-3*sick.filter(q=>Math.hypot(q.x-p.x,q.y-p.y)<6.5).length;if(n>m){m=n;best=p}}
    if(best&&m>=5){const load=n=>G.people.filter(p=>p.ord&&p.ord.node===n).length;
     let bt=null,bm=1e9;for(const v of G.craft){if(v.st==='sink')continue;const d=Math.hypot(v.A[0]-best.x,v.A[1]-best.y)+load(v.pick.node)*1.5;if(d<bm){bm=d;bt=v}}
     let T0=null,ms=1e9;for(const v of G.craft){if(v.st==='sink')continue;const n=v.pick.node,c=Math.hypot(G.NX[n]-best.x,G.NY[n]-best.y)+load(n)*1.3;if(!isBad(G.NX[n],G.NY[n],10)&&c<ms){ms=c;T0=['pier',n]}}for(const q of G.stations){if(!q.L.some(z=>z.on)||isBad(q.x,q.y,16))continue;const c=Math.hypot(q.x-best.x,q.y-best.y)+load(q.node)*1.1+6;if(c<ms){ms=c;T0=['station',q.node]}}

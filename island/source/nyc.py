@@ -31,6 +31,6 @@ R("time:DI.time||300","time:600");R("(q0.y<front+2&&q0.y<q1.y||","(dp(q0.y)<fron
 R("(LID==='manhattan'&&DID==='flood'?'':'?level='+LID+'&d='+DID)","(DID==='flood'?'':'?d='+DID)")
 R("location.search='?level='+l+'&d='+d","location.search='?d='+d");R("#ui #maps,#ui #dangers{","#ui #maps{display:none!important}#ui #dangers{")
 R("The sea is coming from the north, and then from the south.","The sea is coming up the harbor, and then from the north.");R("The first comes from the north. After two minutes a second comes from the south.","The first comes up the harbor from the south. After four minutes a second comes down from the north.")
-R("some time in the first two minutes","some time in the first few minutes");R("Most die within a minute or so.","Most die within a couple of minutes.");R("'Get them off '+LEVEL.place","DID==='flood'?'Get them to New Jersey':'Get them out of New York'")
+R("some time in the first two minutes","some time in the first few minutes");R("They die in about 40 seconds,","They die in about 45 seconds,");R("'Get them off '+LEVEL.place","DID==='flood'?'Get them to New Jersey':'Get them out of New York'")
 left_=[m for m in re.findall(r".{40}dp\([a-zA-Z0-9.\[\]]+\)[<>]front.{10}",s)];print('flood checks left:',left_)
 open(F,'w').write(s);print('New York has the disasters')

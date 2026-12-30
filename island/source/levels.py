@@ -47,7 +47,7 @@ if DISASTERS:
      'flood':dict(name='Flood'),
      'waves':dict(name='Two waves',sea='The sea is coming from the north, and then from the south.',go='Get everyone out through the middle.',help='<p><b>Two waves.</b> The first comes from the north. After two minutes a second comes from the south. The middle stays dry the longest.</p>'),
      'fire':dict(name='Fire',warn='The city is on fire',took='The fire took',sea='A fire has started.',go='Get people out ahead of it.',help='<p><b>Fire.</b> It can start on any block, and it jumps from block to block. It runs faster with the wind. Both are different every game. A road closed to everyone is a firebreak, and slows it down. So does a park.</p>'),
-     'virus':dict(name='Virus',warn='An outbreak has started',took='The virus stopped',sea='A virus is spreading.',go='Get the healthy out. Green means sick.',help='<p><b>Virus.</b> Green people are sick, and they infect anyone close to them. Most die within a minute or so. A sick person who reaches the shore does not count as saved. Shelter in place stops it from spreading inside. Circle the healthy ones, and keep the green ones out of your circle.</p><p>At 0:00 the city is sealed, and everyone still in it is lost.</p>'),
+     'virus':dict(name='Virus',warn='An outbreak has started',took='The virus stopped',sea='A virus is spreading.',go='Get the healthy out. Green means sick.',help='<p><b>Virus.</b> Green people are sick, and they infect anyone close to them. They die in about 40 seconds, even on a boat or a train. A sick person who gets out does not count as saved. Nobody catches it indoors, so shelter in place slows it down. Circle the healthy ones, and keep the green ones out of your circle.</p><p>At 0:00 the city is sealed, and everyone still in it is lost.</p>'),
      'kraken':dict(name='Kraken',warn='Something is coming ashore',took='The kraken took',sea='Something huge is swimming toward the city.',go='It goes where the biggest crowd is.',help='<p><b>Kraken.</b> It climbs out of the sea and heads for the biggest crowd. It crushes blocks, blocks streets for a while, and sinks boats. People run a little faster than it does, so you can use one crowd to lead it away from another.</p><p>At 0:00 everyone still in the city is lost.</p>'),
      'meteors':dict(name='Meteors',warn='Meteors are falling',took='A meteor hit',sea='Meteors are falling.',go='A red circle shows where the next one lands.',help='<p><b>Meteors.</b> A red circle shows where each one will land. You have about six seconds to move people out of it. They fall faster as time goes on, and craters block streets for a while.</p><p>At 0:00 everyone still in the city is lost.</p>'),
      'nuke':dict(name='Nuke',warn='A bomb is hidden in the city',took='The radiation took',sea='A bomb is hidden somewhere in the city.',go='Nobody knows where it is, or when it goes off.',help='<p><b>Nuke.</b> A bomb is hidden somewhere in the city, in a different place every game. It goes off without warning, some time in the first two minutes. Then the radiation spreads outward from it, until it covers nearly everything. Watch where it starts, and get people away from it.</p>'),
@@ -73,13 +73,14 @@ if DISASTERS:
     R("{t.u=2*L-t.u;","{turnBack(t,p,len);if(t.dwell>0)return;")
     R("function moveTrain(t,dt){","function moveTrain(t,dt){if(t.swT>0)t.swT-=dt;")
     s,n_=re.subn(r"function placeTrain\(t\)\{const l=t\.l,p=tpos\(t\),off=(track\([^;]*\));",r"function placeTrain(t){const l=t.l,p=tpos(t),off=\1*(t.swT>0?1-2*Math.max(0,t.swT)/1.1:1);",s);assert n_==1
-    R("if(b.k==='school')p.kid=1;","if(b.k==='school')p.kid=1;if(b.ill&&rnd()<.45)p.sick=evT;")
+    R("if(b.k==='school')p.kid=1;","if(b.k==='school')p.kid=1;if(b.ail&&b.ail.length&&rnd()<b.ail.length/(b.n+1)){const q=b.ail.pop();p.sick=q[0];p.k0=q[1]}else if(b.ill&&rnd()<.45)p.sick=evT;")
+    R("const b=p.hb;b.n++;","const b=p.hb;b.n++;if(p.sick)(b.ail=b.ail||[]).push([p.sick,p.k0]);")
     R("function relay(){","function relay(){if(DNOW.fence)DNOW.fence();")
     R("if(!over&&(!left||!leftIn()))finish();","if(!over&&(!left||!leftIn()))finish();")
     # pictures
     R("if(evac&&front>-5)sea(1);","if(evac&&front>-5)sea(1);if(evac)drawDoom();")
     R("  gl.blendFunc(gl.DST_COLOR,gl.ZERO);const u=use(pVig)","  if(evac)drawDis();\n  gl.blendFunc(gl.DST_COLOR,gl.ZERO);const u=use(pVig)")
-    R("r=Z.dot*p.r*(p.kid?.78:1);if(p.grp)","r=Z.dot*p.r*(p.kid?.78:1);if(p.sick&&evT-p.sick>4){disc(p.x,p.y,r*1.32,p.grp?p.grp.ink:INK.black);disc(p.x,p.y,r*.95,SICK)}else if(p.grp)")
+    R("r=Z.dot*p.r*(p.kid?.78:1);if(p.grp)","r=Z.dot*p.r*(p.kid?.78:1);if(p.sick){disc(p.x,p.y,r*1.32,p.grp?p.grp.ink:INK.black);disc(p.x,p.y,r*.95,SICK)}else if(p.grp)")
     R("if(p.grp)disc(p.x,p.y,Z.tW*.2,p.grp.ink,1)}","if(p.sick)disc(p.x,p.y,Z.tW*.2,SICK,1);else if(p.grp)disc(p.x,p.y,Z.tW*.2,p.grp.ink,1)}")
     R("disc(x,y,r,p.grp?p.grp.ink:INK.light)","disc(x,y,r,p.sick?SICK:p.grp?p.grp.ink:INK.light)")
     # words

@@ -7,7 +7,7 @@
 <title>Evacuate New York</title>
 <meta name="description" content="Evacuate New York, a hand-inked map game of the real city. 8.58 million people, three ways to New Jersey, and the water coming up the harbor.">
 <!-- Map data: NYC Open Data street centerlines, NYC borough boundaries, MTA subway schedule data (via github.com/kjhealy), GSHHS coastline. Streets are thinned to main streets. Parts of the New Jersey shore, PATH, NJ Transit, piers and heliports are approximate. -->
-<script>(b=>{if(!/^\d+$/.test(b)||!/^http/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():b).then(v=>{v=v.trim();const q=new URLSearchParams(location.search);if(/^\d+$/.test(v)&&+v>+b&&q.get('v')!==v&&!(window.G&&G.evac)){q.set('v',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})})('1798664025')</script>
+<script>(b=>{if(!/^\d+$/.test(b)||!/^http/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():b).then(v=>{v=v.trim();const q=new URLSearchParams(location.search);if(/^\d+$/.test(v)&&+v>+b&&q.get('v')!==v&&!(window.G&&G.evac)){q.set('v',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})})('1798664730')</script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#CDBE9F}
@@ -709,8 +709,8 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const[X,Y]=XY(e),x=X-cv.width
 
 /* ---------- controls ---------- */
 {let b0=null,x0=0,y0=0,lastB=null,lastT=0;const B=e=>e.target.closest&&e.target.closest('#ui button');addEventListener('pointerdown',e=>{b0=e.pointerType==='touch'?B(e):null;x0=e.clientX;y0=e.clientY},true);
-addEventListener('pointerup',e=>{const b=b0;b0=null;if(!b||b.disabled||hyp(e.clientX-x0,e.clientY-y0)>24)return;b.click();lastB=b;lastT=performance.now()},true);
-addEventListener('click',e=>{if(e.isTrusted&&lastB&&performance.now()-lastT<600){const r=lastB.getBoundingClientRect();if(B(e)===lastB||e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom||!r.width){e.preventDefault();e.stopImmediatePropagation();lastB=null}}},true)}
+addEventListener('pointerup',e=>{const b=b0;b0=null;if(!b||b.disabled||hyp(e.clientX-x0,e.clientY-y0)>24)return;b.click();lastB=b;lastT=e.timeStamp},true);
+addEventListener('click',e=>{if(e.isTrusted&&lastB&&e.timeStamp-lastT<600){const r=lastB.getBoundingClientRect();if(B(e)===lastB||e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom||!r.width){e.preventDefault();e.stopImmediatePropagation();lastB=null}}},true)}
 let hintT=0;function say(t,s=5){$('hint').textContent=t;$('hint').classList.toggle('on',!!t);hintT=s}
 const zoomed=()=>{$('whole').hidden=cam.z<1.05&&Math.abs(cam.y-CY)<6};$('whole').onclick=()=>{cam.z=1;cam.x=CX;cam.y=CY;setCam();zoomed();dirty=true};
 const TOOLS={close:'Tap a street, a bridge or a tunnel to close it. Drag to close several.',nocars:'Police line: people walk through, cars turn back.',nowalk:'Cars drive through, people find another way.',gate:'Opens for 5 seconds, then shuts for 5.',circle:'Draw a circle around people, then tap where they should go.'};

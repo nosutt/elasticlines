@@ -69,6 +69,7 @@ if DISASTERS:
     R("for(let e=0;e<ne;e++)if(!wet[e]){at(e,eL[e]*.5,tmp);if(tmp.y<front){wet[e]=1","for(let e=0;e<ne;e++)if(RUB&&wet[e]){at(e,eL[e]*.5,tmp);if(!bad(tmp.x,tmp.y)){wet[e]=0;ch=true}}else if(!wet[e]){at(e,eL[e]*.5,tmp);if(bad(tmp.x,tmp.y)){wet[e]=1");R("if(b.y1<front){b.gone=1;","if(b.y1<front||b.crush||doom[gcell(...b.c)]<=evT-1){b.gone=1;if(b.crush){for(let y=b.y0|0;y<=b.y1;y++)for(let x=Math.floor(b.x0);x<=b.x1;x++)if(pip(b.p,x+.5,y+.5)){const c=gcell(x+.5,y+.5);if(doom[c]>evT)doom[c]=evT}doomNew=true}")
     R("if(p.y<front&&p.st!=='out'","if(deadly(p.x,p.y)&&p.st!=='out'");R("if(c.y<front&&c.st!=='out'","if(deadly(c.x,c.y)&&c.st!=='out'")
     R("p.at=null;p.t=null;safe++;tally[how]=(tally[how]||0)+1;","p.at=null;p.t=null;if(p.sick){lost++;tally.sick=(tally.sick||0)+1}else{safe++;tally[how]=(tally[how]||0)+1}")
+    R("late[b.k]=1;say({","late[b.k]=1;if(evT>10)say({")
     R("if(b.k==='school')p.kid=1;","if(b.k==='school')p.kid=1;if(b.ill&&rnd()<.45)p.sick=evT;")
     R("function relay(){","function relay(){if(DNOW.fence)DNOW.fence();")
     R("if(!over&&(!left||!leftIn()))finish();","if(!over&&(!left||!leftIn()))finish();")
@@ -93,7 +94,7 @@ for(const[id,S,cur]of[['maps',LEVELS,LID],['dangers',DINFO,DID]])for(const k in 
     R('<div id="levels" role="group" aria-label="Level"></div>','<div id="levels" hidden><div id="maps" role="group" aria-label="City"></div><div id="dangers" role="group" aria-label="Disaster"></div></div><button id="pick" aria-expanded="false" aria-controls="levels">Level<svg class="chev" width="11" height="8" viewBox="0 0 11 8" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M1.5 6l4-4 4 4"/></svg></button>')
     R("$('levels').hidden=true;$('levels').style.display='none';","$('levels').hidden=true;$('pick').hidden=true;$('pick').style.display='none';")
     R("#ui #levels{display:flex;gap:6px}","#ui #levels:not([hidden]){display:grid;gap:9px}#ui #maps,#ui #dangers{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}#ui #dangers{grid-template-columns:repeat(4,minmax(0,1fr))}#ui #pick{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-size:16px}")
-    R("window.G={K,","window.G={doom,get DD(){return DD},DID,DNOW,get evT(){return evT},K,")
+    R("window.G={K,","window.G={doom,bad,gcell,get DD(){return DD},DID,DNOW,get evT(){return evT},K,")
 if LIVE:
     out='/home/claude/elasticlines/island/'
 else:

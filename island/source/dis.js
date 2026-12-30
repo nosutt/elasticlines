@@ -27,7 +27,7 @@ function getOff(p){if(p.st==='ride'){for(const t of trains){const k=t.riders.ind
 /* virus: hospitals and churches hold on until their clock runs out, and by then everyone inside has it */
 const PLG=b=>DID==='virus'&&(b.k==='hospital'||b.k==='church');
 const edgeB=[];for(const b of homes)for(const e of b.e)(edgeB[e]=edgeB[e]||[]).push(b);
-const sickIn=()=>{let n=0;for(const p of people)if(p.sick&&p.st!=='out'&&p.st!=='gone'&&p.st!=='swim')n++;for(const b of homes)if(!b.gone)n+=PLG(b)?b.n:Math.min(b.n,b.ail?b.ail.length:0);return n};
+const sickIn=()=>{let n=0;for(const p of people)if(p.sick&&p.st!=='out'&&p.st!=='gone'&&p.st!=='swim')n++;for(const b of homes)if(!b.gone)n+=PLG(b)?b.open?Math.round(b.n*rotF(b)):b.n:Math.min(b.n,b.ail?b.ail.length:0);return n};
 /* each building's neighbours, and how long the virus takes to get to each one */
 function spread0(src){const gap=(a,b)=>hyp(Math.max(a.x0-b.x1,0,b.x0-a.x1),Math.max(a.y0-b.y1,0,b.y0-a.y1));for(const b of homes){b.nb=[];b.hot=0;b.cat=1e9}
   for(const b of homes)for(const[d,o]of homes.filter(o=>o!==b&&Math.abs(o.c[0]-b.c[0])<40&&Math.abs(o.c[1]-b.c[1])<40).map(o=>[gap(b,o),o]).sort((p,q)=>p[0]-q[0]).slice(0,5))if(!b.nb.some(q=>q[1]===o)){const w=(1+d*.25)*rand(.6,1.5);b.nb.push([w,o]);o.nb.push([w,b])}
@@ -35,8 +35,14 @@ function spread0(src){const gap=(a,b)=>hyp(Math.max(a.x0-b.x1,0,b.x0-a.x1),Math.
   const V=[...D.values()].sort((a,b)=>a-b),k=K.time*FRONT/V[V.length*.9|0];for(const b of homes)for(const q of b.nb)if(!q.k){q[0]*=k;q.k=1}for(const b of src)taint(b)}
 const FRONT=.72;
 function taint(b){b.hot=evT+.01;if(b.n>0&&!PLG(b)){b.ail=b.ail||[];for(let k=Math.min(b.n-b.ail.length,Math.max(1,Math.ceil(b.n*.25)));k-->0;)b.ail.push([evT,rnd()])}for(const[w,o]of b.nb)if(!o.hot)o.cat=Math.min(o.cat,evT+w)}
+/* how much of a building has it. A hospital or church fills up as its clock runs down, and stops there if you open it early */
+const rotF=b=>{const f=b.hot?clamp((evT-b.hot)/5,.12,1):0;return PLG(b)?Math.max(f,b.open?b.f0:clamp(1-(left-b.leave)/(K.time-b.leave),0,1)):f};
+/* tap a hospital or church, or its clock, to open it early */
+const doorAt=(x,y)=>{if(DID!=='virus'||!evac||over)return null;let r=null,m=1;for(const b of homes)if(PLG(b)&&clockOf(b)>0){const R=signR(b)*1.12,d=Math.min(hyp(x-b.c[0],y-b.c[1])/Math.max(px(17),R+px(5)),Math.max(Math.abs(x-b.c[0])/px(22),Math.abs(y-b.c[1]-R-px(13))/px(12)));if(d<m){m=d;r=b}}
+  if(r){const D=Math.min(hyp(x-r.c[0],y-r.c[1]),hyp(x-r.c[0],y-r.c[1]-signR(r)*1.12-px(13)));for(const s of stations)if(hyp(s.x-x,s.y-y)<Math.min(D,px(14)))return null;for(const v of craft)if(v.st!=='sink'&&hyp(v.x-x,v.y-y)<Math.min(D,px(14)))return null}return r};
+function openEarly(b){if(!PLG(b)||b.open||b.gone||!(b.n>0))return;const f=rotF(b);if(b.held)release(b,b.c[0],b.c[1]);b.f0=f;b.open=1;b.next=0;dirty=true;say(`You opened the ${b.k}. About ${Math.max(1,Math.round(f*100))}% of the people inside are infected.`,6)}
 /* how far up the green comes in a building. It rises through it, and it stays */
-const green=b=>{if(DID!=='virus'||!evac||b.gone||b.k==='park')return 1e4;let f=b.hot?clamp((evT-b.hot)/5,.12,1):0;if(PLG(b))f=Math.max(f,b.open?1:clamp(1-(left-b.leave)/(K.time-b.leave),0,1));return f?b.y1-f*(b.y1-b.y0+.6)-.3:1e4};
+const green=b=>{if(DID!=='virus'||!evac||b.gone||b.k==='park')return 1e4;const f=rotF(b);return f?b.y1-f*(b.y1-b.y0+.6)-.3:1e4};
 let DD={};const MR=(a,b)=>a+Math.random()*(b-a);   /* true chance: different every game */
 const holdouts=()=>{for(const b of homes)if(b.k&&!b.open)b.leave=b.hit+K.lead*{church:52,school:58,hospital:74}[b.k]};
 const DIS={

@@ -131,6 +131,18 @@ for(const[id,S,cur]of[['maps',LEVELS,LID],['dangers',DINFO,DID]])for(const k in 
     R("$('levels').hidden=true;$('levels').style.display='none';","$('levels').hidden=true;$('pick').hidden=true;$('pick').style.display='none';")
     R("#ui #levels{display:flex;gap:6px}","#ui #levels:not([hidden]){display:grid;gap:9px}#ui #maps,#ui #dangers{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}#ui #dangers{grid-template-columns:repeat(4,minmax(0,1fr))}#ui #pick{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-size:16px}")
     R("window.G={K,","window.G={doom,bad,gcell,get DD(){return DD},DID,DNOW,get evT(){return evT},K,")
+    # surprise me: the page picks a disaster and keeps it to itself until you see it
+    R("DID=(q=>DINFO[q]?q:'flood')(new URLSearchParams(location.search).get('d')),","SUR=new URLSearchParams(location.search).get('d')==='surprise',DID=(q=>{if(!SUR)return DINFO[q]?q:'flood';let w='';try{w=sessionStorage.getItem('lastSurprise')}catch(e){}const A=Object.keys(DINFO).filter(k=>k!==w),k=A[Math.random()*A.length|0];try{sessionStorage.setItem('lastSurprise',k)}catch(e){}return k})(new URLSearchParams(location.search).get('d')),")
+    R("(DID==='flood'?'':', '+DI.name)","(SUR?', Surprise me':DID==='flood'?'':', '+DI.name)")
+    R("' · '+DI.name;","' · '+(SUR?'Surprise me':DI.name);")
+    R("[['maps',LEVELS,LID],['dangers',DINFO,DID]]","[['maps',LEVELS,LID],['dangers',{...DINFO,surprise:{name:'Surprise me'}},SUR?'surprise':DID]]")
+    R("b.onclick=()=>{if(k!==cur)id==='maps'?go(k,DID):go(LID,k)};","if(k==='surprise')b.id='sur';b.onclick=()=>{if(k!==cur)id==='maps'?go(k,SUR?'surprise':DID):go(LID,k)};")
+    R("if(DI.warn)$('warn').querySelector('b').textContent=DI.warn;","if(DI.warn)$('warn').querySelector('b').textContent=DI.warn;const realHelp=$('hWays').innerHTML;if(SUR){$('warn').querySelector('b').textContent='Something is coming';$('hWays').innerHTML='<p><b>Surprise me.</b> The game picks the disaster and does not tell you which one. You find out when you see it. Once the evacuation starts, this page explains it.</p>'+PLAINS[LID]}")
+    R("newRun();left=K.time;startEvac();","newRun();left=K.time;startEvac();if(SUR)$('hWays').innerHTML=realHelp;")
+    R("say(shelter?(DI.sea||LEVEL.sea)+' Rub off","say(SUR?'Something is coming. Get everyone out.'+(shelter?' Rub off the purple to let people go.':''):shelter?(DI.sea||LEVEL.sea)+' Rub off")
+    R("if(SCORES.url)ask('top',{p_map:MAPID}).then(t=>{if(evac)return;","if(SCORES.url&&!SUR)ask('top',{p_map:MAPID}).then(t=>{if(evac)return;")
+    R("% of the city${DID==='virus'?' from the virus':''}`","% of the city${DID==='virus'?' from the virus':SUR?{flood:' from the flood',waves:' from two waves',fire:' from the fire',kraken:' from the kraken',meteors:' from the meteors',nuke:' from the bomb',ufos:' from the UFOs'}[DID]:''}`")
+    R("</style>","#ui #sur{grid-column:1/-1}</style>")
 if LIVE:
     out='/home/claude/elasticlines/island/'
 else:

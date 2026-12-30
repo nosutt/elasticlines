@@ -1,6 +1,7 @@
 """One page, several maps. Takes the finished Manhattan game and makes everything that was about Manhattan come from LEVEL. Manhattan itself plays exactly as before."""
 import re,json,os,shutil,sys
-s=open('/home/claude/elasticlines/island/index.html').read()
+LIVE='live' in sys.argv
+s=open('/home/claude/levels/base.html').read()
 def R(a,b,n=1):
     global s;assert s.count(a)==n,(s.count(a),a[:90]);s=s.replace(a,b)
 help_=re.search(r'<h2>Get them off Manhattan</h2>(<p>This is Manhattan.*?</p><p><b>Ways out\.</b>.*?</p>)',s).group(1)
@@ -12,6 +13,7 @@ LV={
  'twins':dict(name='Twins',place='the Twins',data='twins.js',sea='The sea is coming from the north.',over='The water is over the north island.',go='The north island has no road out. Get them across, or out by boat and train.',drop=['on the west shore','on the east shore','on the east shore',0],flood=225,f=[38,118],
    help='<p>Two islands. The sea comes from the north, so the north island goes under first.</p><p><b>The squeeze.</b> The north island has no road out. Its people must cross the Mill Bridge or the Market Bridge to the south island, or leave by train, boat or helicopter. Both bridges start closed to cars, so walkers can move.</p><p><b>Ways out.</b> The West Tunnel and the East Bridge, both on the south island. Four train lines leave the islands.</p>',
    craft=[['boat',[17,70],[7,74],.3],['boat',[78,74],[95,78],.6],['boat',[24,122],[7,124],.2],['boat',[82,120],[96,118],.5],['heli',[48,60],[104,60],.4],['heli',[40,84],[0,88],.7]])}
+if LIVE:LV['manhattan']['data']='island-data.js'
 R('<script src="island-data.js"></script>','<script>const LEVELS='+json.dumps(LV,ensure_ascii=False).replace('</','<\\/')+",LID=(q=>LEVELS[q]?q:'manhattan')(new URLSearchParams(location.search).get('level')),LEVEL=LEVELS[LID];document.title='Evacuate: '+LEVEL.name;document.write('<script src=\"'+LEVEL.data+'\"><\\/script>')</script>")
 R('<title>Evacuate Manhattan</title>','<title>Evacuate</title>')
 R('A moving ink map of lower Manhattan','A moving ink map of an island city');R('Leave Manhattan now.','Leave the island now.');R('Drawing Manhattan','Drawing the map')
@@ -40,7 +42,10 @@ R('/* folded tools */','#ui #levels{display:flex;gap:6px}#ui #levels button{flex
 R("function setMode(on,quiet)","$('hTitle').textContent='Get them off '+LEVEL.place;$('hWays').innerHTML=LEVEL.help;\nfor(const k in LEVELS){const b=document.createElement('button');b.textContent=LEVELS[k].name;b.setAttribute('aria-pressed',k===LID);b.onclick=()=>{if(k!==LID)location.search=k==='manhattan'?'':'?level='+k};$('levels').append(b)}\nfunction setMode(on,quiet)")
 R("$('mode').hidden=true;","$('mode').hidden=true;$('levels').hidden=true;$('levels').style.display='none';")
 print('left over:',sorted(set(re.findall(r"[^\n'\"`]{0,30}(?:59th|New Jersey|Brooklyn)[^\n'\"`]{0,30}",s.split('LID=(q')[1]))))
-out=sys.argv[1] if len(sys.argv)>1 else '/home/claude/levels/site/levels/';os.makedirs(out,exist_ok=True);open(out+'index.html','w').write(s)
+if LIVE:
+    out='/home/claude/elasticlines/island/'
+else:
+    out='/home/claude/levels/site/levels/';os.makedirs('/home/claude/levels/site/island',exist_ok=True);shutil.copy('/home/claude/elasticlines/island/island-data.js','/home/claude/levels/site/island/')
+os.makedirs(out,exist_ok=True);open(out+'index.html','w').write(s)
 for k in('crescent','twins'):shutil.copy(f'/home/claude/levels/out/{k}.js',out)
-os.makedirs('/home/claude/levels/site/island',exist_ok=True);shutil.copy('/home/claude/elasticlines/island/island-data.js','/home/claude/levels/site/island/')
-print('levels built')
+print('levels built',out)

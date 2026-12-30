@@ -3,8 +3,8 @@ from playwright.sync_api import sync_playwright as S
 D=sys.argv[1].split(',');LV=sys.argv[2].split(',')
 JS="""(skill)=>{const N=G.K.time*24,out=[];
  if(skill){G.setShelter(true);for(let i=0;i<72;i++)G.step(1/24)}
- G.startEvac();const doomAt=b=>{const d=G.doom[Math.max(0,Math.min(217,b.c[1]|0))*148+((b.c[0]+24)|0)];return G.DID==='flood'?b.y0:G.DID==='waves'?Math.min(d,75+(b.y0-40)*2.6):G.DID==='nuke'?Math.hypot(b.c[0]-G.DD.x,b.c[1]-G.DD.y):d<1e8?d:b.y0};
- const H=G.homes.filter(b=>b.held).sort((a,b)=>doomAt(a)-doomAt(b)),n0=H.length;let k=0;const T=G.DID==='nuke'?135:G.DID==='fire'||G.DID==='waves'?170:200;
+ G.startEvac();const doomAt=b=>{const d=G.doom[Math.max(0,Math.min(217,b.c[1]|0))*148+((b.c[0]+24)|0)];return G.DID==='flood'?b.y0:G.DID==='waves'?Math.min(d,75+(b.y0-40)*2.6):d<1e8?d:b.y0};
+ const H=G.homes.filter(b=>b.held).sort((a,b)=>doomAt(a)-doomAt(b)),n0=H.length;let k=0;const T=G.DID==='fire'||G.DID==='waves'?170:200;
  const isBad=(x,y,l)=>G.doom[Math.max(0,Math.min(217,y|0))*148+((x+24)|0)]<=G.evT+l||y<G.front+l*.4;
  for(let i=0;i<N;i++){G.step(1/24);G.left=Math.max(0,G.left-1/24);if(!skill)continue;const s=i/24;
   while(k<n0&&k/n0<s/T){const b=H[k++];if(b.held)G.release(b,...b.c)}

@@ -86,7 +86,17 @@ if DISASTERS:
     R("LEVEL.sea+' Rub off the purple to let people go.':LEVEL.sea+' '+LEVEL.go","(DI.sea||LEVEL.sea)+' Rub off the purple to let people go.':(DI.sea||LEVEL.sea)+' '+(DNOW.wind?'The wind is blowing it '+DNOW.wind()+'. ':'')+(DI.go||LEVEL.go)")
     R("'The water took","'The water took",0) if 0 else None
     R("$('hWays').innerHTML=LEVEL.help;","$('hWays').innerHTML=DID==='flood'?LEVEL.help:DI.help+PLAINS[LID];if(DI.warn)$('warn').querySelector('b').textContent=DI.warn;")
-    R("LID==='manhattan'&&\"https","LID==='manhattan'&&DID==='flood'&&\"https")
+    # every city and every disaster has its own top 10, and a name can be up to 12 letters or numbers
+    R("LID==='manhattan'&&\"https","\"https")
+    R("MAPID=PLACE==='New York'?'nyc':'island'","MAPID=(LID==='manhattan'?'island':LID)+(DID==='flood'?'':'-'+DID)")
+    R('maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials" placeholder="AAA"','maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name" placeholder="NAME"')
+    R("You made today\\'s top 10. Enter your initials.","You made today\\'s top 10. Enter your name.")
+    R("const v=$('ini').value.toUpperCase().replace(/[^A-Z]/g,'')","const v=$('ini').value.toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/ +/g,' ').trim()")
+    R("if(v.length!==3){$('say10').textContent='Three letters, please.';return}","if(!v){$('say10').textContent='Type a name first.';return}")
+    R("/letters/.test(x.message)","/letters|name/.test(x.message)")
+    R("$('ini').value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3)","$('ini').value.toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,12)")
+    R("#ini{box-sizing:border-box;width:112px;","#ini{box-sizing:border-box;flex:1 1 0;min-width:0;");R('font:bold 25px/1 "Courier New",monospace;letter-spacing:7px;text-align:center;text-transform:uppercase;padding:0 0 0 7px}#ui #result #enter button{flex:1;width:auto;','font:bold 20px/1 "Courier New",monospace;letter-spacing:1px;text-align:center;text-transform:uppercase;padding:0 6px}#ui #result #enter button{flex:0 0 84px;width:auto;')
+    R("grid-template-columns:27px 52px 50px 1fr;","grid-template-columns:27px minmax(0,1fr) 46px 78px;");R("#top10 li span:nth-child(2){font-weight:bold;letter-spacing:1px}","#top10 li span:nth-child(2){font-weight:bold;font-size:15px;white-space:nowrap}")
     R("(LID==='manhattan'?'':'?level='+LID)","(LID==='manhattan'&&DID==='flood'?'':'?level='+LID+'&d='+DID)")
     R("I saved ${p}% of ${PLACE}\\n","I saved ${p}% of ${PLACE}${DID==='flood'?'':{waves:' from two waves',fire:' from the fire',virus:' from the virus',kraken:' from the kraken',meteors:' from the meteors',nuke:' from the bomb',ufos:' from the UFOs'}[DID]}\\n")
     R("not long before the water reaches them","not long before the danger reaches them")

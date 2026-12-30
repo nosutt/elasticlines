@@ -28,7 +28,7 @@ R("r.goal&&!r.goal.L.some(q=>q.l===l&&q.on))){","r.goal&&(bad(r.goal.x,r.goal.y,
 R("o.x+=x.ax*w;o.y+=x.ay*w}return o}","rx+=x.ax*w;ry+=x.ay*w}const m=hyp(rx,ry),c=Z.tW*.8;if(m>0){const k=c*Math.tanh(m/c)/m;o.x+=rx*k;o.y+=ry*k}return o}");R("function ripple(l,s,o){","function ripple(l,s,o){let rx=0,ry=0;")
 # back to New York's own numbers and directions
 R("time:DI.time||300","time:600");R("(q0.y<front+2&&q0.y<q1.y||","(dp(q0.y)<front+2&&q0.y>q1.y||");R("if(b.y1<front||b.crush","if(dp(b.y0)<front||b.crush")
-R("LID==='manhattan'&&DID==='flood'&&\"https","DID==='flood'&&\"https");R("(LID==='manhattan'&&DID==='flood'?'':'?level='+LID+'&d='+DID)","(DID==='flood'?'':'?d='+DID)")
+R("(LID==='manhattan'&&DID==='flood'?'':'?level='+LID+'&d='+DID)","(DID==='flood'?'':'?d='+DID)")
 R("location.search='?level='+l+'&d='+d","location.search='?d='+d");R("#ui #maps,#ui #dangers{","#ui #maps{display:none!important}#ui #dangers{")
 R("The sea is coming from the north, and then from the south.","The sea is coming up the harbor, and then from the north.");R("The first comes from the north. After two minutes a second comes from the south.","The first comes up the harbor from the south. After four minutes a second comes down from the north.")
 R("some time in the first two minutes","some time in the first few minutes");R("Most die within a minute or so.","Most die within a couple of minutes.");R("'Get them off '+LEVEL.place","DID==='flood'?'Get them to New Jersey':'Get them out of New York'")

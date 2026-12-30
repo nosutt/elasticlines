@@ -33,9 +33,7 @@ R("'The sea is coming down from 59th Street. Rub off the purple to let people go
 R("const url=location.origin+location.pathname","const url=location.origin+location.pathname+(LID==='manhattan'?'':'?level='+LID)")
 R("${t.g==='PATH'?'PATH':BADGE[t.g].split(' ')[0]}","${LID!=='manhattan'?'':t.g==='PATH'?'PATH':BADGE[t.g].split(' ')[0]}")
 R("nm+' '+BADGE[t.g]","LID==='manhattan'?nm+' '+BADGE[t.g]:nm")
-R("localStorage.setItem('evac-island-help','1')","localStorage.setItem(HELPKEY,'1')");R("localStorage.getItem('evac-island-help')","localStorage.getItem(HELPKEY)")
-R("const PLACE=LEVEL.place","const HELPKEY='evac-island-help'+(LID==='manhattan'?'':'-'+LID),PLACE=LEVEL.place")
-R("say('Try the controls while it is calm.',6);","for(const e of crossings)if(!isExit[eb[e]])fence('nocars',e);say('Try the controls while it is calm.',6);")
+R("/* calm */","for(const e of crossings)if(!isExit[eb[e]])fence('nocars',e);")
 # choosing a level, only while the city is calm
 i=s.index('<div id="mode"');s=s[:i]+'<div id="levels" role="group" aria-label="Level"></div>\n'+s[i:]
 R('/* folded tools */','#ui #levels{display:flex;gap:6px}#ui #levels button{flex:1 1 0;min-width:0;min-height:40px;padding:5px 6px;font-size:14px}#ui #levels button[aria-pressed="true"]{background:#17110F;color:#F6EEDD}\n/* folded tools */')
@@ -86,7 +84,6 @@ if DISASTERS:
     R("$('hWays').innerHTML=LEVEL.help;","$('hWays').innerHTML=DID==='flood'?LEVEL.help:DI.help+PLAINS[LID];if(DI.warn)$('warn').querySelector('b').textContent=DI.warn;")
     R("LID==='manhattan'&&\"https","LID==='manhattan'&&DID==='flood'&&\"https")
     R("(LID==='manhattan'?'':'?level='+LID)","(LID==='manhattan'&&DID==='flood'?'':'?level='+LID+'&d='+DID)")
-    R("(LID==='manhattan'?'':'-'+LID),PLACE=LEVEL.place","(LID==='manhattan'?'':'-'+LID)+(DID==='flood'?'':'-'+DID),PLACE=LEVEL.place")
     R("I saved ${p}% of ${PLACE}\\n","I saved ${p}% of ${PLACE}${DID==='flood'?'':{waves:' from two waves',fire:' from the fire',virus:' from the virus',kraken:' from the kraken',meteors:' from the meteors',nuke:' from the bomb',ufos:' from the UFOs'}[DID]}\\n")
     R("not long before the water reaches them","not long before the danger reaches them")
     # one button opens both choices

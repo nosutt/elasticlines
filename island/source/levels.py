@@ -47,7 +47,7 @@ if DISASTERS:
      'flood':dict(name='Flood'),
      'waves':dict(name='Two waves',sea='The sea is coming from the north, and then from the south.',go='Get everyone out through the middle.',help='<p><b>Two waves.</b> The first comes from the north. After two minutes a second comes from the south. The middle stays dry the longest.</p>'),
      'fire':dict(name='Fire',warn='The city is on fire',took='The fire took',sea='A fire has started.',go='Get people out ahead of it.',help='<p><b>Fire.</b> It can start on any block, and it jumps from block to block. It runs faster with the wind. Both are different every game. A road closed to everyone is a firebreak, and slows it down. So does a park.</p>'),
-     'virus':dict(name='Virus',warn='An outbreak has started',took='The virus stopped',sea='A virus is spreading.',go='Get the healthy out. Green means sick.',help='<p><b>Virus.</b> Green people are sick. About ten seconds after they turn green, they start to infect anyone close to them. They die in about 40 seconds, even on a boat or a train. A sick person who gets out does not count as saved. Nobody catches it indoors, so shelter in place slows it down. A circle picks up everyone inside it, sick or healthy, so who you circle together is up to you.</p><p>At 0:00 the city is sealed, and everyone still in it is lost.</p>'),
+     'virus':dict(name='Virus',warn='An outbreak has started',took='The virus stopped',sea='A virus is spreading.',go='Keep people healthy until the cure arrives. Green means infected.',help='<p><b>Virus.</b> A cure arrives at 0:00. Everyone still healthy then is saved, in the city or out of it. If every building is empty and nobody is infected, you win early.</p><p><b>Green people are infected.</b> About ten seconds after they turn green, they start to infect anyone close to them. They die in about 40 seconds, even on a boat or a train. An infected person who gets out does not count as saved. A circle picks up everyone inside it, sick or healthy, so who you circle together is up to you.</p><p><b>Green buildings are infected.</b> The virus moves from building to building and turns each one green. It runs through everyone inside, and they come out sick, so hiding indoors does not work. Get people out before the green reaches them.</p><p><b>Hospitals and churches.</b> They fill with green as their clocks run down. At zero the doors open, and everyone who spills out is infected. Clear the streets around them first.</p>'),
      'kraken':dict(name='Kraken',warn='Something is coming ashore',took='The kraken took',sea='Something huge is swimming toward the city.',go='It goes where the biggest crowd is.',help='<p><b>Kraken.</b> It climbs out of the sea and heads for the biggest crowd. It crushes blocks, blocks streets for a while, and sinks boats. People run a little faster than it does, so you can use one crowd to lead it away from another.</p><p>At 0:00 everyone still in the city is lost.</p>'),
      'meteors':dict(name='Meteors',warn='Meteors are falling',took='A meteor hit',sea='Meteors are falling.',go='A red circle shows where the next one lands.',help='<p><b>Meteors.</b> A red circle shows where each one will land. You have about six seconds to move people out of it. They fall faster as time goes on, and craters block streets for a while.</p><p>At 0:00 everyone still in the city is lost.</p>'),
      'nuke':dict(name='Nuke',warn='A bomb is hidden in the city',took='The radiation took',sea='A bomb is hidden somewhere in the city.',go='Nobody knows where it is, or when it goes off.',help='<p><b>Nuke.</b> A bomb is hidden somewhere in the city, in a different place every game. It goes off without warning, some time in the first two minutes. Then the radiation spreads outward from it, until it covers nearly everything. Watch where it starts, and get people away from it.</p>'),
@@ -73,10 +73,30 @@ if DISASTERS:
     R("{t.u=2*L-t.u;","{turnBack(t,p,len);if(t.dwell>0)return;")
     R("function moveTrain(t,dt){","function moveTrain(t,dt){if(t.swT>0)t.swT-=dt;")
     s,n_=re.subn(r"function placeTrain\(t\)\{const l=t\.l,p=tpos\(t\),off=(track\([^;]*\));",r"function placeTrain(t){const l=t.l,p=tpos(t),off=\1*(t.swT>0?1-2*Math.max(0,t.swT)/1.1:1);",s);assert n_==1
-    R("if(b.k==='school')p.kid=1;","if(b.k==='school')p.kid=1;if(b.ail&&b.ail.length&&rnd()<b.ail.length/(b.n+1)){const q=b.ail.pop();p.sick=q[0];p.k0=q[1]}else if(b.ill&&rnd()<.45)p.sick=evT;")
+    R("if(b.k==='school')p.kid=1;","if(b.k==='school')p.kid=1;if(b.ail&&b.ail.length&&rnd()<b.ail.length/(b.n+1)){const q=b.ail.pop();p.sick=q[0];p.k0=q[1]}")
     R("const b=p.hb;b.n++;","const b=p.hb;b.n++;if(p.sick)(b.ail=b.ail||[]).push([p.sick,p.k0]);")
     R("function relay(){","function relay(){if(DNOW.fence)DNOW.fence();")
     R("if(!over&&(!left||!leftIn()))finish();","if(!over&&(!left||!leftIn()))finish();")
+    # virus: infected buildings turn green, hospitals and churches spill out sick, and the clock is a cure on its way
+    R("c*=1.+.085*cl+.05*h;O=vec4(c,1.);}","if(B.y<.5&&B.w<9e3){vec3 g=mix(vec3(.40,.66,.16),vec3(.55,.79,.27),B.x);g=mix(mix(c,g,.68),g,ink(w.y-B.z+rag(w,1.6)));c=mix(c,g,ink(w.y-B.w+rag(w,2.4))*hot);}c*=1.+.085*cl+.05*h;O=vec4(c,1.);}")
+    if 'texelFetch(S,ivec2(i,0),0)' in s:
+        R("i==65534?1.:0.,1e4,0.)","i==65534?1.:0.,1e4,1e4)");R("B=vec4(s,0.,q.x,0.);","B=vec4(s,0.,q.x,texelFetch(S,ivec2(i,1),0).x);")
+        R("bd=new Float32Array(blocks.length*4)","bd=new Float32Array(blocks.length*8).fill(1e4)");R("gl.RGBA32F,blocks.length,1,0","gl.RGBA32F,blocks.length,2,0");R("0,0,0,blocks.length,1,gl.RGBA","0,0,0,blocks.length,2,gl.RGBA")
+        R("if(b.dl===b.line&&b.dt===b.tr)return;","const gz=green(b);if(b.dl===b.line&&b.dt===b.tr&&b.dg===gz)return;b.dg=gz;bd[(blocks.length+i)*4]=gz;")
+    else:
+        R("if(b.dl===b.line)continue;b.dl=b.line;for(let k=0;k<n;k++)bd[(o+k)*4+2]=b.line-.3}","const gz=green(b);if(b.dl===b.line&&b.dg===gz)continue;b.dl=b.line;b.dg=gz;for(let k=0;k<n;k++){bd[(o+k)*4+2]=b.line-.3;bd[(o+k)*4+3]=gz}}")
+    R("if(b.held){if(b.nv&&left<b.hit+b.nv)","if(b.held&&PLG(b)&&left<=b.leave)release(b,b.c[0],b.c[1]);if(b.held){if(b.nv&&left<b.hit+b.nv)")
+    R("b.open=1;if(!late[b.k])","b.open=1;if(PLG(b)&&!b.hot)taint(b);if(!late[b.k])")
+    R("if(evT>10)say({church:","if(PLG(b))say(b.k==='church'?'The churches are opening. Everyone inside is infected.':'The hospitals are opening. Everyone inside is infected.',7);else if(evT>10)say({church:")
+    R("if(b.k==='hospital')p.slow=1;","if(b.k==='hospital')p.slow=1;if(PLG(b))p.sick=evT;")
+    R("function finish(){over=true;","function finish(){over=true;if(DID==='virus')safe+=Math.max(0,leftIn()-sickIn());")
+    R("`You saved ${p}% of the city`","`You saved ${p}% of the city${DID==='virus'?' from the virus':''}`")
+    s=re.sub(r"<dl><dt>([^<]*)</dt>",r'<dl><dt id="rOk">\1</dt>',s,count=1);R("<dt>Died</dt>",'<dt id="rNo">Died</dt>')
+    R("${f(safe)} made it out, ${f(goal0-safe)} died.","${f(safe)} ${DID==='virus'?'stayed healthy':'made it out'}, ${f(goal0-safe)} ${DID==='virus'?'did not':'died'}.")
+    R("if(!over&&(!left||!leftIn()))finish();","if(DID==='virus'&&!over){if(!DD.near&&left<60){DD.near=1;say('The cure is one minute away. Keep the healthy ones healthy.',6)}if(evT>15&&!sickIn()&&!homes.some(b=>b.n>0&&!b.gone))finish()}if(!over&&(!left||!leftIn()))finish();")
+    R("$('time').innerHTML=(t/60|0)+':'+String(t%60).padStart(2,'0')+","const tt=(t/60|0)+':'+String(t%60).padStart(2,'0');$('time').innerHTML=(DID==='virus'?`<span id=\"cure\"><i>Cure in</i>${tt}</span>`:tt)+")
+    R("window.G={K,","if(DID==='virus'){$('rOk').textContent='Stayed healthy';$('rNo').textContent='Died or infected'}\nwindow.G={K,sickIn,finish,PLG,green,")
+    R("</style>","#cure{display:inline-grid;vertical-align:middle;font-size:18px;line-height:15px;text-align:center}#cure i{font:normal 11px/12px Georgia,serif}</style>")
     # pictures
     R("if(evac&&front>-5)sea(1);","if(evac&&front>-5)sea(1);if(evac)drawDoom();")
     R("  gl.blendFunc(gl.DST_COLOR,gl.ZERO);const u=use(pVig)","  if(evac)drawDis();\n  gl.blendFunc(gl.DST_COLOR,gl.ZERO);const u=use(pVig)")

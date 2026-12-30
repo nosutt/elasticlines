@@ -24,6 +24,19 @@ function crowdNear(x,y,far,skip){const B=new Map();for(const p of people)if(onFo
 const LO=blocks.reduce((a,b)=>Math.min(a,b.y0),1e9),HI=blocks.reduce((a,b)=>Math.max(a,b.y1),-1e9),XL=blocks.reduce((a,b)=>Math.min(a,b.x0),1e9),XH=blocks.reduce((a,b)=>Math.max(a,b.x1),-1e9);
 /* how long a sick person lasts */const ILL=k=>(32+k*14)*(BIG?1.1:1);
 function getOff(p){if(p.st==='ride'){for(const t of trains){const k=t.riders.indexOf(p);if(k>=0)t.riders[k]=null}}else if(p.st==='fly')for(const v of craft){const k=v.riders.indexOf(p);if(k>=0){v.riders.splice(k,1);p.x=v.x;p.y=v.y}}p.t=null}
+/* virus: hospitals and churches hold on until their clock runs out, and by then everyone inside has it */
+const PLG=b=>DID==='virus'&&(b.k==='hospital'||b.k==='church');
+const edgeB=[];for(const b of homes)for(const e of b.e)(edgeB[e]=edgeB[e]||[]).push(b);
+const sickIn=()=>{let n=0;for(const p of people)if(p.sick&&p.st!=='out'&&p.st!=='gone'&&p.st!=='swim')n++;for(const b of homes)if(!b.gone)n+=PLG(b)?b.n:Math.min(b.n,b.ail?b.ail.length:0);return n};
+/* each building's neighbours, and how long the virus takes to get to each one */
+function spread0(src){const gap=(a,b)=>hyp(Math.max(a.x0-b.x1,0,b.x0-a.x1),Math.max(a.y0-b.y1,0,b.y0-a.y1));for(const b of homes){b.nb=[];b.hot=0;b.cat=1e9}
+  for(const b of homes)for(const[d,o]of homes.filter(o=>o!==b&&Math.abs(o.c[0]-b.c[0])<40&&Math.abs(o.c[1]-b.c[1])<40).map(o=>[gap(b,o),o]).sort((p,q)=>p[0]-q[0]).slice(0,5))if(!b.nb.some(q=>q[1]===o)){const w=(1+d*.25)*rand(.6,1.5);b.nb.push([w,o]);o.nb.push([w,b])}
+  const D=new Map(src.map(b=>[b,0])),Q=[...src];while(Q.length){Q.sort((a,b)=>D.get(a)-D.get(b));const b=Q.shift();for(const[w,o]of b.nb){const t=D.get(b)+w;if(!D.has(o)||t<D.get(o)-1e-9){D.set(o,t);if(!Q.includes(o))Q.push(o)}}}
+  const V=[...D.values()].sort((a,b)=>a-b),k=K.time*FRONT/V[V.length*.9|0];for(const b of homes)for(const q of b.nb)if(!q.k){q[0]*=k;q.k=1}for(const b of src)taint(b)}
+const FRONT=.72;
+function taint(b){b.hot=evT+.01;if(b.n>0&&!PLG(b)){b.ail=b.ail||[];for(let k=Math.min(b.n-b.ail.length,Math.max(1,Math.ceil(b.n*.25)));k-->0;)b.ail.push([evT,rnd()])}for(const[w,o]of b.nb)if(!o.hot)o.cat=Math.min(o.cat,evT+w)}
+/* how far up the green comes in a building. It rises through it, and it stays */
+const green=b=>{if(DID!=='virus'||!evac||b.gone||b.k==='park')return 1e4;let f=b.hot?clamp((evT-b.hot)/5,.12,1):0;if(PLG(b))f=Math.max(f,b.open?1:clamp(1-(left-b.leave)/(K.time-b.leave),0,1));return f?b.y1-f*(b.y1-b.y0+.6)-.3:1e4};
 let DD={};const MR=(a,b)=>a+Math.random()*(b-a);   /* true chance: different every game */
 const holdouts=()=>{for(const b of homes)if(b.k&&!b.open)b.leave=b.hit+K.lead*{church:52,school:58,hospital:74}[b.k]};
 const DIS={
@@ -43,10 +56,14 @@ const DIS={
      for(let i=0;i<GW*GH;i++){const b=own[i];if(b<0||doom[i]<=evT&&evT>0)continue;const f=from[b],[x,y]=cxy(i),c=f>=0?blocks[f].c:blocks[b].c,q=blocks[b].c,L0=hyp(q[0]-c[0],q[1]-c[1]);doom[i]=ig[b]+(hyp(x-c[0],y-c[1])-L0)*.9*TS+rand(-.8,.8)}doomNew=true},
    wind(){return['east','southeast','south','southwest','west','northwest','north','northeast'][Math.round(Math.atan2(DD.wy,DD.wx)/(Math.PI/4)+8)%8]},
    fence(){if(evac)this.burn()}},
- virus:{start(){DD={next:0};const S=homes.filter(b=>!b.k&&b.n>4).sort((a,b)=>a.y0-b.y0),n=S.length;for(const f of BIG?[.06,.2,.34,.48,.62,.76,.9]:[.18,.5,.82])S[f*n|0].ill=1;let k=0;for(const p of people)if(onFoot(p)&&k<(BIG?24:8)&&rnd()<.12){p.sick=evT+.01;k++}},
+ virus:{start(){DD={next:0};const src=[],S=homes.filter(b=>!b.k&&b.n>4).sort((a,b)=>a.y0-b.y0),n=S.length;for(const f of BIG?[.06,.2,.34,.48,.62,.76,.9]:[.18,.5,.82])src.push(S[f*n|0]);spread0(src);let k=0;for(const p of people)if(onFoot(p)&&k<(BIG?24:8)&&rnd()<.12){p.sick=evT+.01;k++}},
    tick(dt){if((DD.next-=dt)>0)return;DD.next=.25;const B=new Map(),VR=BIG?1.15:1.9,VC=VR*1.16,K2=(x,y)=>((x+40)/VC|0)*1000+((y+40)/VC|0);for(const p of people)if(p.sick&&evT-p.sick>(BIG?12:10)&&onFoot(p)){const k=K2(p.x,p.y);B.has(k)?B.get(k).push(p):B.set(k,[p])}
      /* the sick die when their time is up, wherever they are: in the street, on a train, on a boat, or indoors */
      let d=0;for(const p of people){if(p.sick){if(evT-p.sick>ILL(p.k0)&&p.st!=='out'&&p.st!=='gone'&&p.st!=='swim'){getOff(p);lose(p);tally.virus=(tally.virus||0)+1;d++}continue}if(!onFoot(p))continue;const i=(p.x+40)/VC|0,j=(p.y+40)/VC|0;let hit=0;for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++){const L=B.get((i+a)*1000+j+b);if(L)for(const q of L)if(hyp(q.x-p.x,q.y-p.y)<VR&&rnd()<(BIG?.0015:.0045)){hit=1;break}}if(hit)p.sick=evT}
+     /* from building to building, as fire goes from block to block. Indoors it runs through everyone */
+     for(const b of homes){if(b.gone)continue;if(!b.hot){if(evT>=b.cat)taint(b);continue}if(b.ail&&b.ail.length&&b.n>b.ail.length&&!PLG(b)){const q=1-Math.exp(-(BIG?.032:.04)*b.ail.length/b.n);for(let k=b.n-b.ail.length;k-->0;)if(rnd()<q)b.ail.push([evT,rnd()])}}
+     if(!DD.in&&evT>12&&homes.some(b=>b.hot>1)){DD.in=1;say('The virus is moving from building to building. Get people out before it reaches them.',6)}
+     for(const p of people)if(p.sick&&p.st==='walk'&&evT-p.sick>(BIG?12:10)&&rnd()<(BIG?.0015:.002)){const L=(edgeB[p.e]||[]).filter(b=>!b.gone&&!b.hot);if(L.length)taint(L[rnd()*L.length|0])}
      for(const b of homes)if(b.ail&&b.ail.length){const m=b.ail.filter(q=>evT-q[0]<=ILL(q[1])),k=Math.min(b.n,b.ail.length-m.length);b.ail=m;if(k&&!b.gone){b.n-=k;lost+=k;tally.virus=(tally.virus||0)+k;d+=k}}
      if(d&&!DD.d){DD.d=1;say('People are dying of the virus. Keep the green ones away from the rest.',6)}
      for(const R of[...trains.map(t=>t.riders),...craft.map(v=>v.riders)]){const s=R.filter(r=>r&&r.sick).length;if(s)for(const r of R)if(r&&!r.sick&&rnd()<.004*s)r.sick=evT}}},

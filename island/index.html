@@ -699,8 +699,8 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const[X,Y]=XY(e),x=X-cv.width
 
 /* ---------- controls ---------- */
 {let b0=null,x0=0,y0=0,lastB=null,lastT=0;const B=e=>e.target.closest&&e.target.closest('#ui button');addEventListener('pointerdown',e=>{b0=e.pointerType==='touch'?B(e):null;x0=e.clientX;y0=e.clientY},true);
-addEventListener('pointerup',e=>{const b=b0;b0=null;if(!b||b.disabled||hyp(e.clientX-x0,e.clientY-y0)>24)return;b.click();lastB=b;lastT=performance.now()},true);
-addEventListener('click',e=>{if(e.isTrusted&&lastB&&performance.now()-lastT<600){const r=lastB.getBoundingClientRect();if(B(e)===lastB||e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom||!r.width){e.preventDefault();e.stopImmediatePropagation();lastB=null}}},true)}
+addEventListener('pointerup',e=>{const b=b0;b0=null;if(!b||b.disabled||hyp(e.clientX-x0,e.clientY-y0)>24)return;b.click();lastB=b;lastT=e.timeStamp},true);
+addEventListener('click',e=>{if(e.isTrusted&&lastB&&e.timeStamp-lastT<600){const r=lastB.getBoundingClientRect();if(B(e)===lastB||e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom||!r.width){e.preventDefault();e.stopImmediatePropagation();lastB=null}}},true)}
 let hintT=0;function say(t,s=5){$('hint').textContent=t;$('hint').classList.toggle('on',!!t);hintT=s}
 const zoomed=()=>{$('whole').hidden=cam.z<1.05};$('whole').onclick=()=>{cam.z=1;setCam();zoomed();dirty=true};
 const TOOLS={close:'Tap a street, a bridge or a tunnel to close it. Drag to close several.',nocars:'Police line: people walk through, cars turn back.',nowalk:'Cars drive through, people find another way.',gate:'Opens for 5 seconds, then shuts for 5.',circle:'Draw a circle around people, then tap where they should go.'};

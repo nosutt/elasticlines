@@ -7,7 +7,7 @@
 <title>Evacuate New York</title>
 <meta name="description" content="Evacuate New York, a hand-inked map game of the real city. 8.58 million people, three ways to New Jersey, and the water coming up the harbor.">
 <!-- Map data: NYC Open Data street centerlines, NYC borough boundaries, MTA subway schedule data (via github.com/kjhealy), GSHHS coastline. Streets are thinned to main streets. Parts of the New Jersey shore, PATH, NJ Transit, piers and heliports are approximate. -->
-<script>(b=>{if(!/^\d+$/.test(b)||!/^http/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():b).then(v=>{v=v.trim();const q=new URLSearchParams(location.search);if(/^\d+$/.test(v)&&+v>+b&&q.get('v')!==v&&!(window.G&&G.evac)){q.set('v',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})})('1798746696')</script>
+<script>(b=>{if(!/^\d+$/.test(b)||!/^http/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():b).then(v=>{v=v.trim();const q=new URLSearchParams(location.search);if(/^\d+$/.test(v)&&+v>+b&&q.get('v')!==v&&!(window.G&&G.evac)){q.set('v',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})})('1798747054')</script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#CDBE9F}
@@ -352,7 +352,7 @@ function fillCity(){for(const t of trains){placeTrain(t);const n=Math.round(rand
   let n=K.people-people.length-cars.reduce((a,c)=>a+c.k,0);const big2=homes.filter(b=>b.k),plain=homes.filter(b=>!b.k),want={hospital:22,school:18,church:7};for(const b of big2){b.n=want[b.k];n-=b.n}const A=plain.reduce((a,b)=>a+b.w*(.75+b.shade*.5),0);let used=0;for(const b of plain){b.n=Math.floor(n*b.w*(.75+b.shade*.5)/A);used+=b.n}plain[0].n+=n-used;for(const b of homes){b.n0=b.n;for(let t=K.flood;t>0;t-=.5)if(fY(t)>dp(b.y1)-1){b.hit=t;break}}goal0=K.people}
 
 /* ---------- the evacuation ---------- */
-const fY=t=>{if(K.flood<0)return -9;const k=clamp((K.flood-t)/K.flood,0,1);return k<=0?-9:LEVEL.f[0]+LEVEL.f[1]*(DID==='waves'?.6:1)*k+3*Math.sin(k*42)+1.5*Math.sin(k*97)};
+const fY=t=>{if(K.flood<0)return -9;const k=clamp((K.flood-t)/K.flood,0,1);return k<=0?-9:LEVEL.f[0]+LEVEL.f[1]*(DID==='waves'?.6:1)*k+.9*Math.sin(k*42)+.3*Math.sin(k*97)};
 const trouble=[];
 /* shelter in place: nobody leaves a covered block until you rub the colour off it */
 let shelter=false,nag=-99;const pip=(P,x,y)=>{let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])r=!r;return r};
@@ -432,7 +432,7 @@ let DD={};const MR=(a,b)=>a+Math.random()*(b-a);   /* true chance: different eve
 const holdouts=()=>{for(const b of homes)if(b.k&&!b.open)b.leave=b.hit+K.lead*{church:52,school:58,hospital:74}[b.k]};
 const DIS={
  flood:{},
- waves:{start(){for(let i=0;i<GW*GH;i++){const[x,y]=cxy(i),l=(BIG?y-LO+6:HI+6-y)+2.6*Math.sin(x*.16)+1.4*Math.sin(x*.41+2);doom[i]=l<0?125*TS:(125+l/((HI-LO)*.62)*170)*TS}},tick(){if(!DD.said&&evT>112*TS){DD.said=1;shake=.8;say(`A second wave is coming from the ${BIG?'north':'south'}.`,6)}}},
+ waves:{start(){for(let i=0;i<GW*GH;i++){const[x,y]=cxy(i),l=(BIG?y-LO+6:HI+6-y)+2.6*Math.sin(x*.16)+1.4*Math.sin(x*.41+2);doom[i]=l<0?(125+l*.4)*TS:(125+l/((HI-LO)*.62)*170)*TS}},tick(){if(!DD.said&&evT>100*TS){DD.said=1;shake=.8;say(`A second wave is coming from the ${BIG?'north':'south'}.`,6)}}},
  fire:{start(){/* which block every patch belongs to, and which blocks touch */
     const own=new Int16Array(GW*GH).fill(-1),N=new Map(),KEY=1e4,BK=new Map(),bk=(x,y)=>(x/8|0)*1000+(y/8|0);blocks.forEach((q,k)=>{for(let x=q.x0-7;x<=q.x1+14;x+=8)for(let y=q.y0-7;y<=q.y1+14;y+=8){const c=bk(Math.min(x,q.x1+7),Math.min(y,q.y1+7));BK.has(c)?BK.get(c).add(k):BK.set(c,new Set([k]))}});
     for(let i=0;i<GW*GH;i++)if(ground[i]===1){const[x,y]=cxy(i),C=BK.get(bk(x,y));if(!C)continue;let b=1e9;for(const k of C){const q=blocks[k],d=hyp(Math.max(q.x0-x,0,x-q.x1),Math.max(q.y0-y,0,y-q.y1))+hyp(q.c[0]-x,q.c[1]-y)*.15;if(d<b){b=d;own[i]=k}}}
@@ -546,9 +546,13 @@ float side=dot(-g,vec2(cos(an),sin(an)))/(e0*2.),L=D*(.16+.14*q);d=max(d+D*(.10*
 return PAPER*pow(clamp(c/PAPER,.02,1.),vec3(max(.24+.36*r+e*(.85+.5*fract(seed*29.1))+rim+.40*n*(.45+.55*r)+.16*m,.12)));}
 /* water: deeper along the banks, washed out in the middle, no two stretches alike */
 vec3 water(vec3 c,vec2 w){float f=clamp(c.g*1.7-.4,.12,1.),D=deep.y,n=dab(w/74.).b,m=dab(w/(D*2.2)+.21).b,k=dab(w/190.+.6).b;float d=max(pool(w).y+D*(.10*n+.10*m),0.);float e=exp(-d/(D*(.17+.05*k)));return PAPER*pow(clamp(c/PAPER,.02,1.),vec3(1.+f*(-.36+1.05*e+.30*k+.24*n+.13*m)));}
-/* rising water: r foam, g how much paint, a how much it lifts. d is how far behind the front we are */
-vec4 tide(vec2 w,float d){float k=floor(boil/6.),f=fract(boil/6.);vec2 o=fract(sin(vec2(k,k+7.)*12.99)*437.5)*.12,q=fract(sin(vec2(k+1.,k+8.)*12.99)*437.5)*.12;float s=mix(dab(vec2(w.x/46.,w.y/13.)+o).r,dab(vec2(w.x/46.,w.y/13.)+q).r,f),n=dab(w/21.).g,b=dab(w/64.).b;
-float fo=smoothstep(.10,.62,s*1.15+n*.55+.42-d*.17)*smoothstep(0.,.35,d)*.9;float far=smoothstep(0.,22.,d);return vec4(fo*.92,max(.62+.34*far+.34*b+.13*n+.20*s*(1.-.5*far)+.75*exp(-d/.8)+.35*exp(-d/5.),.2),1.,max(fo*.92,.34+.16*far));}
+/* rising water creeps over the paper like ink: four washes, palest in front, each dried with a dark scalloped rim. d is how far behind the front we are, L what the paper is lifted to, A how much */
+vec3 tide(vec2 w,float d,out vec3 L,out float A){float G=dab(w/21.).g,B=dab(w/58.).b,M=dab(w/23.+.3).b,N=nz(w/52.).b,e=N*2.6+M*3.2+B*1.6+G*.35;
+ float x=d+M*1.6+B*.8+G*.25+.8,on=smoothstep(0.,.45,x);vec3 a=vec3(.68,.90,.87),n=vec3(.44,.77,.79);float z=x,o=6.+e-x;
+ if(o<0.){a=n;n=vec3(.33,.62,.75);z=-o;o=15.+e*1.5-x;if(o<0.){a=n;n=vec3(.27,.47,.65);z=-o;o=27.+e*1.8-x;if(o<0.){a=n;z=-o;o=99.;}}}
+ a=mix(a,n,.55*smoothstep(1.1,0.,o));float rim=.85*exp(-o/.42)+.30*exp(-z/.9)+.35*exp(-o/2.6);
+ float fr=1.0*exp(-max(x,0.)/.55)+.45*exp(-max(x,0.)/2.4);
+ L=PAPER;A=on*.46;return mix(vec3(1.),pow(a,vec3(max(.80+(.40*G+.36*M)*mix(1.,.5,smoothstep(8.,30.,x))+.2*B+rim+fr,.22))),on);}
 `;
 const FS=`#version 300 es
 precision highp float;out vec4 O;`+NOISE,VH=`#version 300 es
@@ -565,7 +569,7 @@ const pSea=prog(`in vec2 a;uniform vec2 half_;out vec2 w;void main(){gl_Position
 float s=storm*smoothstep(75.,0.,Y-storm*60.+nz(w/60.).b*22.);c=mix(c,vec3(.22,.34,.37),s*.85);vec2 t=mat2(.8,.6,-.6,.8)*w;c=water(c,w);
 float r=Y+nz(w/40.+boil*.004).g*5.+nz(w/14.+vec2(boil*.013,0.)).r*2.2;
 if(mode<.5){float wv=abs(fract((r-boil*.05*(1.+storm*3.))/7.)-.5);float ln=smoothstep(.055,.02,wv-.0)*smoothstep(.05,.35,nz(w/26.+vec2(boil*.002,.3)).g+.25)*smoothstep(70.,20.,Y);c=mix(c,vec3(.93,.95,.90),ln*(.28+.5*storm));O=vec4(c,1.);}
-else{float d=front-r+dab(w/40.).b*1.5;if(d<0.)discard;float on=smoothstep(0.,.3,d);vec4 v=tide(w,d);O=mode<1.5?vec4(mix(PAPER,vec3(.975,.955,.90),v.r),v.a*on):vec4(mix(vec3(1.),mix(pow(vec3(.33,.58,.63),vec3(v.g)),vec3(1.),v.r),on),1.);}}`,['a']);
+else{vec3 L;float A;vec3 c2=tide(w,front-Y+dab(w/62.+.2).b*4.5+dab(w/27.+.6).b*2.2+nz(w/24.).g*1.4,L,A);if(A<.003)discard;O=mode<1.5?vec4(L,A):vec4(c2,1.);}}`,['a']);
 const pLand=prog(`in vec2 a;out vec2 w;void main(){w=a;gl_Position=P(w);}`,`in vec2 w;void main(){vec2 q=w*kz;float h=nz(q/150.).a*.75+nz(q/47.).a*.35;O=vec4(PAPER,1.);{/* past the edge the streets are only roughed in, and fade out */float d=max(max(w.x-118.4,w.y-228.6),(-10.7-w.y)*step(44.,w.x));if(d>0.&&w.x>14.){vec2 r=mat2(.86,.51,-.51,.86)*w+vec2(0.,.12*nz(w/60.).b);r.x+=1.7*floor(r.y/7.);vec2 b=abs(fract(r/vec2(3.1,1.25))-.5)*vec2(3.1,1.25)-vec2(1.38,.51);float k=ink(-max(b.x,b.y)+rag(w,1.))*exp(-d/60.)*(.95+.3*nz(w/50.).b);O.rgb=mix(O.rgb,wash(vec3(.62,.78,.91),w*1.7,h),clamp(k,0.,1.));}};}`,['a']);
 /* a block is red while people are inside and drains to blue from the top */
 const pBlock=prog(`in vec2 a;in float b;uniform highp sampler2D S;out vec2 w;flat out vec4 B;flat out vec3 E;void main(){w=a/250.-vec2(20.,14.);int i=int(b);float s=fract(sin(float(gl_VertexID/4)*0.+b*12.9898)*43758.5453);if(i>65000){B=vec4(s,i==65534?1.:0.,1e4,1e4);E=vec3(0.,0.,1e3);}else{vec4 q=texelFetch(S,ivec2(i,0),0);B=vec4(s,0.,q.x,texelFetch(S,ivec2(i,1),0).x);E=q.yzw;}gl_Position=P(w);}`,`in vec2 w;flat in vec4 B;flat in vec3 E;uniform float hot,front;void main(){vec2 q=w*kz;float h=nz(q/150.).a*.75+nz(q/47.).a*.35,cl=nz(q/95.).b*.6+nz(q/30.).g*.3;vec3 blue=mix(vec3(.555,.735,.905),vec3(.665,.805,.925),B.x),c=blue;
@@ -670,7 +674,7 @@ if(kind<1.5){float k=floor(boil/5.),f=fract(boil/5.);vec2 o=fract(sin(vec2(k,k+7
  vec3 fire=mix(vec3(1.,.83,.30),vec3(.98,.56,.16),smoothstep(-.35,.35,F+(t-4.)*.07));fire=mix(fire,vec3(.86,.26,.13),clamp(e+smoothstep(.35,.8,-F)*.8+smoothstep(5.,10.,t+M*4.)*.7,0.,1.));fire=pow(fire,vec3(.95+.45*G+.6*e+.25*R));
  float rim=exp(-abs(t+M*4.+G*1.6-12.)/1.3);vec3 ash=pow(vec3(.47,.40,.37),vec3(max(.95+.55*G+.62*B+.30*M+.7*rim-.25*smoothstep(14.,30.,t),.2)));
  A=wet*mix(.34,.86,heat);c=mix(vec3(1.),mix(ash,fire,heat),wet);}
-else if(kind<2.5){float d=max(t+M*.7+.4,0.),on=smoothstep(0.,.25,d);vec4 v=tide(w,d);A=v.a*on;L=mix(PAPER,vec3(.975,.955,.90),v.r);c=mix(vec3(1.),mix(pow(vec3(.33,.58,.63),vec3(v.g)),vec3(1.),v.r),on);}
+else if(kind<2.5)c=tide(w,t+.5,L,A);
 else if(kind>3.5){float x=t+M*2.4+G*.25+1.5,on=smoothstep(0.,.8,x),e=exp(-max(x,0.)/1.5);vec2 v=w+r*.6-eye.xy;float an=atan(v.y,v.x),q=length(v)*(1.+.07*sin(an*3.+eye.z)+.05*sin(an*7.+eye.w))/grown*4.+(M*.5+B*.25+G*.05)*min(1.,9./grown+.35);
  /* four rings, red in the middle, each one its own load of paint that dried with a dark rim and bled a little into the next */
  vec3 a=vec3(.93,.30,.17);float z=q;if(q>1.){a=vec3(.99,.60,.20);z=q-1.;}if(q>2.){a=vec3(1.,.88,.30);z=q-2.;}if(q>3.){a=vec3(.66,.84,.32);z=q-3.;}vec3 nx=q<1.?vec3(.99,.60,.20):q<2.?vec3(1.,.88,.30):vec3(.66,.84,.32);float o=min(z,1.),near=q>3.?0.:smoothstep(.80,1.,o);a=mix(a,nx,near*.5);

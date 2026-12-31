@@ -20,7 +20,7 @@ if(kind<1.5){float k=floor(boil/5.),f=fract(boil/5.);vec2 o=fract(sin(vec2(k,k+7
  vec3 fire=mix(vec3(1.,.83,.30),vec3(.98,.56,.16),smoothstep(-.35,.35,F+(t-4.)*.07));fire=mix(fire,vec3(.86,.26,.13),clamp(e+smoothstep(.35,.8,-F)*.8+smoothstep(5.,10.,t+M*4.)*.7,0.,1.));fire=pow(fire,vec3(.95+.45*G+.6*e+.25*R));
  float rim=exp(-abs(t+M*4.+G*1.6-12.)/1.3);vec3 ash=pow(vec3(.47,.40,.37),vec3(max(.95+.55*G+.62*B+.30*M+.7*rim-.25*smoothstep(14.,30.,t),.2)));
  A=wet*mix(.34,.86,heat);c=mix(vec3(1.),mix(ash,fire,heat),wet);}
-else if(kind<2.5){float d=max(t+M*.7+.4,0.),on=smoothstep(0.,.25,d);vec4 v=tide(w,d);A=v.a*on;L=mix(PAPER,vec3(.975,.955,.90),v.r);c=mix(vec3(1.),mix(pow(vec3(.33,.58,.63),vec3(v.g)),vec3(1.),v.r),on);}
+else if(kind<2.5)c=tide(w,t+.5,L,A);
 else if(kind>3.5){float x=t+M*2.4+G*.25+1.5,on=smoothstep(0.,.8,x),e=exp(-max(x,0.)/1.5);vec2 v=w+r*.6-eye.xy;float an=atan(v.y,v.x),q=length(v)*(1.+.07*sin(an*3.+eye.z)+.05*sin(an*7.+eye.w))/grown*4.+(M*.5+B*.25+G*.05)*min(1.,9./grown+.35);
  /* four rings, red in the middle, each one its own load of paint that dried with a dark rim and bled a little into the next */
  vec3 a=vec3(.93,.30,.17);float z=q;if(q>1.){a=vec3(.99,.60,.20);z=q-1.;}if(q>2.){a=vec3(1.,.88,.30);z=q-2.;}if(q>3.){a=vec3(.66,.84,.32);z=q-3.;}vec3 nx=q<1.?vec3(.99,.60,.20):q<2.?vec3(1.,.88,.30):vec3(.66,.84,.32);float o=min(z,1.),near=q>3.?0.:smoothstep(.80,1.,o);a=mix(a,nx,near*.5);
@@ -63,9 +63,13 @@ function drawDis(){
     const HU=tint(hex('#6C8093')),GL=[.55,.90,.84];for(const s of DD.S){const x=s.x,y=s.y-7+.3*Math.sin(boil*.5+s.v),R=5*SZ;stamp(x,y,0,R*1.08,R*.5,1,WET,1.15,.1);stamp(x,y-R*.26,0,R*.52,R*.42,1,GLOW,1.2,.3);stamps(0);stamp(x,y,.04,R*1.08,R*.5,1,HU,1,.1);stamp(x,y+R*.08,Math.PI/2,R*.30,R*1.0,3,HU,.7,.6);stamp(x,y-R*.26,0,R*.5,R*.4,1,GL,1,.3);stamp(x-R*.1,y-R*.3,.3,R*.36,R*.26,0,GL,.8,.8);stamps(1);for(let i=-2;i<=2;i++){const on=(boil>>1)%5===i+2,z=R*(on?.15:.11);stamp(x+i*R*.36,y+R*(.2-.03*i*i),i,z,z,1,on?GLOW:AMB,1.4,i*.17+.5)}stamps(0)}}}
 '''
 CODE=CODE.replace("shape(x+k.ux*.12,y+k.uy*.12,k.ux,k.uy,B*.17,B*.085,0,0,tint(INK.black))}stamps_eye(ex,ey,k,B)}","}stamps(1);for(const g of[-1,1])shape(ex-k.uy*B*.40*g+k.ux*.12,ey+k.ux*B*.40*g+k.uy*.12,k.ux,k.uy,B*.17,B*.085,0,0,tint(INK.black));shapes(1)}")
-TIDE=r'''/* rising water: r foam, g how much paint, a how much it lifts. d is how far behind the front we are */
-vec4 tide(vec2 w,float d){float k=floor(boil/6.),f=fract(boil/6.);vec2 o=fract(sin(vec2(k,k+7.)*12.99)*437.5)*.12,q=fract(sin(vec2(k+1.,k+8.)*12.99)*437.5)*.12;float s=mix(dab(vec2(w.x/46.,w.y/13.)+o).r,dab(vec2(w.x/46.,w.y/13.)+q).r,f),n=dab(w/21.).g,b=dab(w/64.).b;
-float fo=smoothstep(.10,.62,s*1.15+n*.55+.42-d*.17)*smoothstep(0.,.35,d)*.9;float far=smoothstep(0.,22.,d);return vec4(fo*.92,max(.62+.34*far+.34*b+.13*n+.20*s*(1.-.5*far)+.75*exp(-d/.8)+.35*exp(-d/5.),.2),1.,max(fo*.92,.34+.16*far));}
+TIDE=r'''/* rising water creeps over the paper like ink: four washes, palest in front, each dried with a dark scalloped rim. d is how far behind the front we are, L what the paper is lifted to, A how much */
+vec3 tide(vec2 w,float d,out vec3 L,out float A){float G=dab(w/21.).g,B=dab(w/58.).b,M=dab(w/23.+.3).b,N=nz(w/52.).b,e=N*2.6+M*3.2+B*1.6+G*.35;
+ float x=d+M*1.6+B*.8+G*.25+.8,on=smoothstep(0.,.45,x);vec3 a=vec3(.68,.90,.87),n=vec3(.44,.77,.79);float z=x,o=6.+e-x;
+ if(o<0.){a=n;n=vec3(.33,.62,.75);z=-o;o=15.+e*1.5-x;if(o<0.){a=n;n=vec3(.27,.47,.65);z=-o;o=27.+e*1.8-x;if(o<0.){a=n;z=-o;o=99.;}}}
+ a=mix(a,n,.55*smoothstep(1.1,0.,o));float rim=.85*exp(-o/.42)+.30*exp(-z/.9)+.35*exp(-o/2.6);
+ float fr=1.0*exp(-max(x,0.)/.55)+.45*exp(-max(x,0.)/2.4);
+ L=PAPER;A=on*.46;return mix(vec3(1.),pow(a,vec3(max(.80+(.40*G+.36*M)*mix(1.,.5,smoothstep(8.,30.,x))+.2*B+rim+fr,.22))),on);}
 `;
 const FS='''
 for F,ny in(('/home/claude/elasticlines/island/index.html',0),('/home/claude/nyc2/out/index.html',1)):
@@ -76,7 +80,7 @@ for F,ny in(('/home/claude/elasticlines/island/index.html',0),('/home/claude/nyc
     i=s.index('/* ---------- drawing the disasters ---------- */');j=s.index('/* the paper: a height field');s=s[:i]+CODE.replace('%ART%','../island/art/' if ny else 'art/')+s[j:]
     R('`;\nconst FS=',TIDE)
     i=s.index('else{float d=front-r;if(d<-1.)discard;');j=s.index("}}`,['a']);",i)
-    s=s[:i]+"else{float d=front-r+dab(w/40.).b*1.5;if(d<0.)discard;float on=smoothstep(0.,.3,d);vec4 v=tide(w,d);O=mode<1.5?vec4(mix(PAPER,vec3(.975,.955,.90),v.r),v.a*on):vec4(mix(vec3(1.),mix(pow(vec3(.33,.58,.63),vec3(v.g)),vec3(1.),v.r),on),1.);"+s[j:]
+    s=s[:i]+"else{vec3 L;float A;vec3 c2=tide(w,front-"+("Y" if ny else "w.y")+"+dab(w/62.+.2).b*4.5+dab(w/27.+.6).b*2.2+nz(w/24.).g*1.4,L,A);if(A<.003)discard;O=mode<1.5?vec4(L,A):vec4(c2,1.);}"+s[j+1:]
     R('front>-5)sea(1);','front>-5){sea(1);MULT();sea(2);OVER()}')
     if not ny:R("INK.pool,.5*b.or)}mark(3);","INK.pool,.5*b.or)}mark(3);stains();")
     else:

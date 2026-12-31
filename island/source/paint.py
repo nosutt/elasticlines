@@ -9,8 +9,8 @@ function carSeat(t,k,p,o){const c=t.cars[k/SEATS|0],r=k%SEATS,h=boil*5.3+p.k0*99
 /* follow the marked way at a steady walk. True while still walking */
 function walkOn(p,dt,X,Y){const b=p.bw;if((b.w-=dt)>0)return true;b.t=(b.t||0)+dt;let go=K.run*3*(.9+.2*p.k0)*(1+Math.max(0,b.t-2.5))*dt;for(;;){const q=b.P[b.i],x=q?q[0]:X,y=q?q[1]:Y,dx=x-p.x,dy=y-p.y,m=hyp(dx,dy);if(m>go){p.x+=dx/m*go;p.y+=dy/m*go;return true}p.x=x;p.y=y;go-=m;if(!q){p.bw=null;return false}b.i++}}
 /* outside a car, level with a seat, on the side the person stands */
-function doorway(t,k,sx,sy,p){const c=t.cars[k/SEATS|0],g=(sx-c.x)*-c.uy+(sy-c.y)*c.ux<0?-1:1,A=(1.5-((k%SEATS)>>1))*.215*Z.tL,B=g*(Z.tW*.5+Z.dot*1.5);return[c.x+c.ux*A-c.uy*B,c.y+c.uy*A+c.ux*B]}
-function stepIn(t,p,st,n){const c=t.cars[1],g=(p.x-c.x)*-c.uy+(p.y-c.y)*c.ux<0?-1:1,B=g*(Z.tW*.5+Z.dot*1.5),W=[st.x-c.uy*B,st.y+c.ux*B],D=doorway(t,p.k,W[0],W[1],p),far=hyp(p.x-W[0],p.y-W[1])>1.2&&hyp(p.x-D[0],p.y-D[1])>hyp(p.x-W[0],p.y-W[1]);p.bw={P:far?[W,D]:[D],i:0,w:n*.085}}
+function doorway(t,k,sx,sy,p,G){const c=t.cars[k/SEATS|0],g=G||((sx-c.x)*-c.uy+(sy-c.y)*c.ux<0?-1:1),A=(1.5-((k%SEATS)>>1))*.215*Z.tL,B=g*(Z.tW*.5+Z.dot*1.5);return[c.x+c.ux*A-c.uy*B,c.y+c.uy*A+c.ux*B]}
+function stepIn(t,p,st,n){const c=t.cars[1],g=(p.x-c.x)*-c.uy+(p.y-c.y)*c.ux<0?-1:1,B=g*(Z.tW*.5+Z.dot*1.5),W=[st.x-c.uy*B,st.y+c.ux*B],D=doorway(t,p.k,W[0],W[1],p,g),far=hyp(p.x-W[0],p.y-W[1])>1.2&&hyp(p.x-D[0],p.y-D[1])>hyp(p.x-W[0],p.y-W[1]);p.bw={P:far?[W,D]:[D],i:0,w:n*.085}}
 function stepOff(t,k,r,st,n){const D=doorway(t,k,NX[st.node],NY[st.node],r);r.st='off';r.t=null;r.at=null;r.n=st.node;r.bw={P:[D],i:0,w:n*.1,end:[NX[st.node],NY[st.node]]}}
 const boardingAt=t=>t.riders.some(r=>r&&r.bw);
 /* seats on a ferry or a helicopter */

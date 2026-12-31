@@ -7,7 +7,7 @@
 <title>Evacuate New York</title>
 <meta name="description" content="Evacuate New York, a hand-inked map game of the real city. 8.58 million people, three ways to New Jersey, and the water coming up the harbor.">
 <!-- Map data: NYC Open Data street centerlines, NYC borough boundaries, MTA subway schedule data (via github.com/kjhealy), GSHHS coastline. Streets are thinned to main streets. Parts of the New Jersey shore, PATH, NJ Transit, piers and heliports are approximate. -->
-<script>(b=>{if(!/^\d+$/.test(b)||!/^http/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():b).then(v=>{v=v.trim();const q=new URLSearchParams(location.search);if(/^\d+$/.test(v)&&+v>+b&&q.get('v')!==v&&!(window.G&&G.evac)){q.set('v',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})})('1798747054')</script>
+<script>(b=>{if(!/^\d+$/.test(b)||!/^http/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():b).then(v=>{v=v.trim();const q=new URLSearchParams(location.search);if(/^\d+$/.test(v)&&+v>+b&&q.get('v')!==v&&!(window.G&&G.evac)){q.set('v',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})})('1798748382')</script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#CDBE9F}
@@ -390,7 +390,7 @@ const BIG=typeof dp==='function',DP=BIG?dp:y=>y,TS=K.time/300,SZ=BIG?1.5:1;
 const doom=new Float32Array(GW*GH).fill(1e9);let doomNew=true;
 /* rubble kills when it falls, closes the street for a while, and is then cleared */
 const RUB=DID==='kraken'||DID==='meteors'||DID==='ufos',CLEAR=20;
-const bad=(x,y,pad=0)=>{if(DP(y)<front+pad)return true;const d=doom[gcell(x,y)];return d<=evT+pad*1.2&&!(RUB&&evT-d>CLEAR)},deadly=(x,y)=>{if(DP(y)<front)return true;const d=doom[gcell(x,y)];return d<=evT&&!(RUB&&evT-d>.8)};
+const HIGH=DID==='flood'||DID==='waves',bad=(x,y,pad=0)=>{if(HIGH&&onLand(x,y)>1)return false;if(DP(y)<front+pad)return true;const d=doom[gcell(x,y)];return d<=evT+pad*1.2&&!(RUB&&evT-d>CLEAR)},deadly=(x,y)=>{if(HIGH&&onLand(x,y)>1)return false;if(DP(y)<front)return true;const d=doom[gcell(x,y)];return d<=evT&&!(RUB&&evT-d>.8)};
 const cells=(x,y,r,f)=>{for(let j=Math.floor((y-r-GY)/GS);j<=(y+r-GY)/GS;j++)for(let i=Math.floor((x-r-GX)/GS);i<=(x+r-GX)/GS;i++){if(i<0||j<0||i>=GW||j>=GH)continue;const d=hyp(GX+(i+.5)*GS-x,GY+(j+.5)*GS-y);if(d<=r)f(j*GW+i,d)}};
 /* the city and its bridges can be scarred. Open water can't */
 let solid=null;const scar=(x,y,r)=>{if(!solid){solid=ground.map(g=>g===1?1:0);for(let e=0;e<ne;e++)if(ety[e]===3||ety[e]===5)for(let s=0;s<=eL[e];s+=.5){at(e,s,tmp);cells(tmp.x,tmp.y,eh[e]+.7,c=>{solid[c]=1})}}cells(x,y,r,c=>{if(solid[c]&&(doom[c]>evT||RUB&&evT-doom[c]>1)){doom[c]=evT;doomNew=true}})};
@@ -547,12 +547,13 @@ return PAPER*pow(clamp(c/PAPER,.02,1.),vec3(max(.24+.36*r+e*(.85+.5*fract(seed*2
 /* water: deeper along the banks, washed out in the middle, no two stretches alike */
 vec3 water(vec3 c,vec2 w){float f=clamp(c.g*1.7-.4,.12,1.),D=deep.y,n=dab(w/74.).b,m=dab(w/(D*2.2)+.21).b,k=dab(w/190.+.6).b;float d=max(pool(w).y+D*(.10*n+.10*m),0.);float e=exp(-d/(D*(.17+.05*k)));return PAPER*pow(clamp(c/PAPER,.02,1.),vec3(1.+f*(-.36+1.05*e+.30*k+.24*n+.13*m)));}
 /* rising water creeps over the paper like ink: four washes, palest in front, each dried with a dark scalloped rim. d is how far behind the front we are, L what the paper is lifted to, A how much */
+float bank(vec2 w){return(texture(pools,vec2((w.x-pbox.x)/pbox.z,1.-(w.y-pbox.y)/pbox.w)).b*2.-1.)*12.;}
 vec3 tide(vec2 w,float d,out vec3 L,out float A){float G=dab(w/21.).g,B=dab(w/58.).b,M=dab(w/23.+.3).b,N=nz(w/52.).b,e=N*2.6+M*3.2+B*1.6+G*.35;
- float x=d+M*1.6+B*.8+G*.25+.8,on=smoothstep(0.,.45,x);vec3 a=vec3(.68,.90,.87),n=vec3(.44,.77,.79);float z=x,o=6.+e-x;
+ float hb=bank(w),hw=hb+M*.8+B*.5+N*.7+G*.15,x=min(d+M*1.6+B*.8+G*.25+.8,hw<0.?3.+hw*1.25:3.+hw*5.2),on=smoothstep(0.,.45,x);vec3 a=vec3(.68,.90,.87),n=vec3(.44,.77,.79);float z=x,o=6.+e-x;
  if(o<0.){a=n;n=vec3(.33,.62,.75);z=-o;o=15.+e*1.5-x;if(o<0.){a=n;n=vec3(.27,.47,.65);z=-o;o=27.+e*1.8-x;if(o<0.){a=n;z=-o;o=99.;}}}
  a=mix(a,n,.55*smoothstep(1.1,0.,o));float rim=.85*exp(-o/.42)+.30*exp(-z/.9)+.35*exp(-o/2.6);
  float fr=1.0*exp(-max(x,0.)/.55)+.45*exp(-max(x,0.)/2.4);
- L=PAPER;A=on*.46;return mix(vec3(1.),pow(a,vec3(max(.80+(.40*G+.36*M)*mix(1.,.5,smoothstep(8.,30.,x))+.2*B+rim+fr,.22))),on);}
+ rim+=.55*exp(-abs(hb+.15)/.30)*step(hb,11.)*smoothstep(1.,4.,d);L=PAPER;A=on*.46;return mix(vec3(1.),pow(a,vec3(max(.80+(.40*G+.36*M)*mix(1.,.5,smoothstep(8.,30.,x))+.2*B+rim+fr,.22))),on);}
 `;
 const FS=`#version 300 es
 precision highp float;out vec4 O;`+NOISE,VH=`#version 300 es
@@ -687,10 +688,24 @@ let tD=null;function drawDoom(){if(!pDoom||DID==='virus'||DID==='nuke'&&!DD.off)
 const FY=[1,.82,.22],FO=[.99,.55,.12],FR=[.88,.24,.12],WET=[.97,.92,.80],GLOW=[.99,.95,.82],SOOT=[.36,.31,.29];
 const SICK=hex('#7CC62B'),KRK=tint(hex('#8A4CA6')),KRK2=tint(hex('#A874BE')),HOT=hex('#E4572E'),AMB=hex('#F0A020'),LEM=hex('#F2D13C');
 /* every flame is one touch of a brush: a red one, and a wet yellow one inside it. A new touch a few times a second */
-function flames(){const big=[],lo=[];for(let i=0;i<GW*GH;i++){const t=evT-doom[i];if(t<-1.5||t>22)continue;const h=hsh(i);if(h>(t>10?.025:.19))continue;const[x,y]=cxy(i);if(!inView(x,y,6))continue;const f=clamp((t+1.5)/11.5,0,1);if(t>10)lo.push([i,x,y]);else big.push([x+hsh(i,2)-.5,y,(1.8+2.8*hsh(i,1)**2)*(.3+.7*Math.sin(Math.PI*Math.pow(f,.6)))*(.88+.24*hsh(i,((boil+i)/5|0))),hsh(i,3),i])}
-  big.sort((a,b)=>a[1]-b[1]);const lay=(k,c,al,m,w)=>{for(const[x,y,z,h,i]of big)stamp(x,y-z*k*.8+(1-k)*z*.15,(h-.5)*.5,z*.62*k,z*k,4,typeof c==='function'?c(i):c,al,hsh(i,4)+(k<.8?.31:0));stamps(m,w)};
-  lay(1.06,WET,.55,0,1);lay(1,i=>hsh(i,5)<.4?FR:FO,.95,1,1);lay(.6,WET,.95,0,1);lay(.6,FY,1,1,0);
-  for(const[i,x,y]of lo)stamp(x,y,hsh(i,6)*6,.5,.42,1,AMB,.45+.35*hsh(i,(boil/3|0)+i),hsh(i,7));stamps(0,1)}
+/* a flame: tongues that curl and part, and colour that keeps climbing through them */
+const pFire=prog(`in vec2 k;in vec4 s;in vec4 h;in vec4 c;out vec2 w,q;flat out vec3 V;void main(){V=vec3(h.z,c.a,clamp(h.y/2.9,.75,2.4));q=k*2.-1.;q*=vec2(1.35,1.12);w=s.xy+q*h.xy;gl_Position=P(w);}`,`in vec2 w,q;flat in vec3 V;void main(){float S=V.x,Dz=V.z,u=(1.-q.y)*.5,tt=boil*.052+S*9.;if(u<0.)u=0.;
+float b=nz(vec2(S*5.3,(u-tt)*.026)).g,X=q.x-(b*.62+.12*sin(u*5.5-tt*5.+S*20.))*u*u*1.25-(S-.5)*.35*u;
+float n1=nz(vec2(X*.034*Dz+S*3.1,(u-tt)*.042*Dz)).r,n2=nz(vec2(X*.066*Dz+S*1.7,(u-tt*1.35)*.080*Dz)).g,l1=.40+.10*b,h1=.74+.24*n1,h2=.55+.25*fract(S*31.);
+float f=max(.60*pow(max(1.-u,0.),.95)-abs(X),max(.31*pow(max(1.-u/h1,0.),.6)-abs(X+l1+.12*u),.29*pow(max(1.-u/h2,0.),.6)-abs(X-l1+.10*u)));f+=(n1*.38+n2*.24)*(.18+.80*u);float rg=smoothstep(.16,0.,abs(n1+.18*n2+.06))*smoothstep(.22,.75,u);f-=rg*.20+smoothstep(.70,1.08,u)*.40;
+float st=dab(vec2((u-tt*1.25)*.34*Dz,X*.15*Dz+S*3.)).r,G=dab(w/15.).g,B=dab(w/22.).b,m=smoothstep(0.,.045,f)*smoothstep(.0,.30,u+n2*.16+n1*.12+.02);
+float H=f*2.1+(1.-u)*.42-.20+.40*st+.22*n2,cv=smoothstep(.11,0.,abs(n1-.10+.30*st+.2*n2));
+vec3 c=mix(vec3(.82,.17,.09),vec3(.96,.44,.11),smoothstep(.02,.36,H));c=mix(c,vec3(1.,.78,.16),smoothstep(.40,.74,H));c=mix(c,vec3(1.,.95,.62),smoothstep(.86,1.22,H));c=mix(c,H>.62?vec3(1.,.96,.70):vec3(.76,.12,.08),cv*.72);
+c=PAPER*1.06*pow(c,vec3(max(.80+.62*exp(-max(f,0.)/.045)+.34*st+.26*G,.3)));float a=m*mix(.95,.80,u);
+/* the wet stain round it */
+float hl=smoothstep(-.34,.06,f+.14*B)*(1.-m)*smoothstep(0.,.35,u)*smoothstep(1.35,1.,abs(q.x))*.34*(.6+.6*B);vec3 pk=PAPER*vec3(1.,.66,.52);O=vec4(mix(pk,c,m),max(a,hl)*V.y);}`,['k','s','h','c']);
+const DR=[.80,.20,.09],DO=[.93,.47,.10],DY=[.98,.76,.20];
+function flames(){const big=[],lo=[],dn=BIG?.085:.13;for(let i=0;i<GW*GH;i++){const t=evT-doom[i];if(t<-1.5||t>24)continue;const h=hsh(i);if(h>(t>11?.03:dn))continue;const[x,y]=cxy(i);if(!inView(x,y,14))continue;if(t>11)lo.push([i,x,y]);else{const f=clamp((t+1.5)/12.5,0,1);big.push([x+hsh(i,2)-.5,y,(2.9+3.0*hsh(i,1)**2.2)*(.42+.58*Math.sin(Math.PI*Math.pow(f,.5))),hsh(i,3),i,clamp((1-f)*5,0,1)])}}
+  big.sort((a,b)=>a[1]-b[1]);for(const[x,y,z,h,i,al]of big)shape(x,y-z*.88,1,0,z*.74,z*1.18,h,0,FR,al);
+  if(sn){use(pFire);gl.bindBuffer(gl.ARRAY_BUFFER,sB);gl.bufferData(gl.ARRAY_BUFFER,sb.subarray(0,sn),gl.STREAM_DRAW);gl.bindVertexArray(vS);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,sn/12);sn=0}
+  /* sparks: they rise, drift, wink and go out */
+  for(const[x,y,z,h,i,al]of big)for(let k=0;k<8;k++){const a=hsh(i,k+20),e=hsh(i,k+40),ph=(boil*(.016+.018*a)+e)%1,n=Math.floor(boil*(.016+.018*a)+e),r=hsh(i+n*7,k+60);if(hsh(i+k*3,(boil>>1)+k)<.22)continue;const px_=x+(r-.5)*z*(1.3+1.4*ph)+Math.sin(ph*7+a*9)*z*.13,py=y-z*(.5+2.0*ph),s=(.13+.36*hsh(i+n*3,k+80)**3.2)*(1-.4*ph)+px(.55);shape(px_,py,.5-r,1,s*(r<.2?2.1:1),s*(r<.2?.5:.95),0,0,r<.36?DR:r<.72?DO:r<.94?DY:SOOT,clamp(al*(1-ph**4),0,1)*.95)}shapes();
+  for(const[i,x,y]of lo){const f=hsh(i,(boil>>1)+i%9);if(f>.35)stamp(x,y,hsh(i,6)*6,.34+.2*f,.30+.2*f,1,f>.7?AMB:FO,.45+.45*f,hsh(i,7))}for(let j=0;j<sn;j+=12){sb[j+8]*=.96;sb[j+9]*=.9;sb[j+10]*=.8}stamps(0,1)}
 const ringOf=(x,y,r,n=64)=>{const P=[];for(let i=0;i<=n;i++){const a=i/n*TAU;P.push([x+r*Math.cos(a),y+r*Math.sin(a)])}return P};
 /* a burst: wet blooms dropped one inside the other, thin strokes flung out, spatter. k runs 0 to 1 */
 function burst(x,y,r,k,sd,n=16,al=1-k*k*k){const q=1-(1-k)**3,R=r*(.5+.8*q),B=(z,c,a,g,w=.9)=>{stamp(x+(hsh(g,sd)-.5)*R*.12,y+(hsh(g,sd+1)-.5)*R*.12,sd*6+g*1.7,R*z,R*z,1,WET,a*w,sd+g*.23);stamps(0,1);if(c){stamp(x+(hsh(g,sd)-.5)*R*.12,y+(hsh(g,sd+1)-.5)*R*.12,sd*6+g*1.7,R*z,R*z,1,c,a,sd+g*.23);stamps(1,1)}};
@@ -743,7 +758,7 @@ const PB=[XL-26,LO-26,XH-XL+2*26,HI-LO+2*26],DEEP=[1.7,10];let poolT=null,pooled
 function edt(M,w,h){const I=1e9,D=new Float32Array(w*h),n=Math.max(w,h),f=new Float32Array(n),v=new Int32Array(n),z=new Float32Array(n+1);for(let i=0;i<D.length;i++)D[i]=M[i]?I:0;const run=(o,st,m)=>{for(let i=0;i<m;i++)f[i]=D[o+i*st];let k=0;v[0]=0;z[0]=-I;z[1]=I;for(let q=1;q<m;q++){let s;for(;;){const p=v[k];s=(f[q]+q*q-f[p]-p*p)/(2*q-2*p);if(s<=z[k]&&k>0)k--;else break}if(s<=z[k]){v[k]=q}else{k++;v[k]=q}z[k]=k?s:-I;z[k+1]=I}k=0;for(let q=0;q<m;q++){while(z[k+1]<q)k++;const p=v[k];D[o+q*st]=(q-p)*(q-p)+f[p]}};for(let x=0;x<w;x++)run(x,w,h);for(let y=0;y<h;y++)run(y*w,1,w);for(let i=0;i<D.length;i++)D[i]=Math.sqrt(D[i]);return D}
 function pools(){pooled=1;const R=6,w=Math.round(PB[2]*R),h=Math.round(PB[3]*R),t=gl.createTexture(),fb=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,null);gl.viewport(0,0,w,h);gl.disable(gl.BLEND);
  const shot=(P,go)=>{gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);const u=use(P);gl.uniform4f(u.cam,PB[0]+PB[2]/2,PB[1]+PB[3]/2,2/PB[2],-2/PB[3]);gl.uniform2f(u.tl,0,1);if(u.pools)gl.uniform1i(u.pools,5);go(u);const o=new Uint8Array(w*h*4),m=new Uint8Array(w*h);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,o);for(let i=0;i<m.length;i++)m[i]=o[i*4+3]>127?1:0;return m};
- const B=edt(shot(pBlock,u=>{gl.uniform1i(u.S,1);gl.bindVertexArray(vBlk);gl.drawElements(gl.TRIANGLES,mT[1],gl.UNSIGNED_INT,0)}),w,h),L=shot(pLand,()=>{gl.bindVertexArray(vLand);gl.drawArrays(gl.TRIANGLES,0,lv.length/2)});for(let i=0;i<L.length;i++)L[i]=1-L[i];const S=edt(L,w,h),o=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){o[i*4]=Math.min(255,B[i]/R/DEEP[0]*255);o[i*4+1]=Math.min(255,S[i]/R/DEEP[1]*255);o[i*4+3]=255}
+ const B=edt(shot(pBlock,u=>{gl.uniform1i(u.S,1);gl.bindVertexArray(vBlk);gl.drawElements(gl.TRIANGLES,mT[1],gl.UNSIGNED_INT,0)}),w,h),L=shot(pLand,()=>{gl.bindVertexArray(vLand);gl.drawArrays(gl.TRIANGLES,0,lv.length/2)});let bk=null;if(HIGH){const up=shot(pLand,()=>{gl.bindVertexArray(vLand);let o=0;for(const g of MAP.land){let hi=0,lo=0;for(let t=0;t<g.t.length;t+=3){const[a,b,c]=[0,1,2].map(i=>g.p[g.t[t+i]]),x=(a[0]+b[0]+c[0])/3,y=(a[1]+b[1]+c[1])/3;if(x<GX||x>GX+GW||y<GY||y>GY+GH)continue;const k=onLand(x,y);if(k>1)hi++;else if(k===1)lo++}if(hi>lo)gl.drawArrays(gl.TRIANGLES,o,g.t.length);o+=g.t.length}}),A=edt(up.slice(),w,h);for(let i=0;i<up.length;i++)up[i]=1-up[i];const C=edt(up,w,h);bk=(i)=>clamp(128+(C[i]-A[i])/R/12*127,0,255)}for(let i=0;i<L.length;i++)L[i]=1-L[i];const S=edt(L,w,h),o=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){o[i*4]=Math.min(255,B[i]/R/DEEP[0]*255);o[i*4+1]=Math.min(255,S[i]/R/DEEP[1]*255);o[i*4+2]=bk?bk(i):255;o[i*4+3]=255}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(t);const q=gl.createTexture();gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,q);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,o);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);poolT=q;gl.activeTexture(gl.TEXTURE0);gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.BLEND);OVER()}
 function draw(){if(!pooled){const t0=performance.now();pools();window.POOLMS=performance.now()-t0}sizes();gl.viewport(0,0,cv.width,cv.height);const hw=cv.width/2/scale,hh=cv.height/2/scale,q=shake*shake*px(7);jx=(q?Math.sin(boil*2.7)*q:0)+Math.round(cam.x*scale)/scale-cam.x;jy=(q?Math.cos(boil*3.9)*q:0)+Math.round(cam.y*scale)/scale-cam.y;{const v=1/(leanC-leanK),D=1+leanK*v;view=[cam.x-hw*D,cam.y-hh*v,cam.x+hw*D,cam.y+hh/(leanC+leanK)]}gl.enable(gl.BLEND);gl.disable(gl.DEPTH_TEST);OVER();
   const storm=evac?clamp(evT/40,0,1)*.65+clamp((K.flood+20-left)/60,0,1)*.35:0;

@@ -1,19 +1,25 @@
 # the flood creeps in from the sea on time, shoves the boats ahead of it; crowds squeeze aboard by themselves; uneven building washes; results can be reopened; a new monster every time. Runs last.
 import re
 BEAST=r'''/* a new monster every time: its own colours, and now and then a crab */
-const BEAST=(()=>{const q=new URLSearchParams(location.search).get('beast'),S=[['#8A4CA6','#A874BE','y'],['#1F8A86','#58B7A8','o'],['#C8442E','#E58A4E','y'],['#2F5FB3','#6C97D6','o'],['#C23C7C','#E07FAE','y'],['#7F8A26','#B0B552','r'],['#B8621B','#E0A044','g'],['#3D3F8F','#7C7CC4','r']];let l=-1;try{l=+(localStorage.getItem('evac-beast')??-1)}catch(e){}let i;do i=Math.random()*S.length|0;while(i===l);try{localStorage.setItem('evac-beast',i)}catch(e){}return{crab:q?q==='crab':Math.random()<.4,a:tint(hex(S[i][0])),b:tint(hex(S[i][1])),eye:{y:[1,.82,.22],o:[.99,.62,.20],r:[.93,.34,.24],g:[.62,.88,.42]}[S[i][2]]}})(),KRK=BEAST.a,KRK2=BEAST.b;
-function drawCrab(k){const B=4*SZ,t=boil*.30,a=k.ux*.14+.04*Math.sin(t*.8),c=Math.cos(a),s=Math.sin(a),W=(x,y)=>[k.x+(x*c-y*s)*B,k.y+(x*s+y*c)*B+.02*B*Math.sin(t*2.4)],q0=seedL,seg=[],DK=[.50,.33,.46],INKK=tint(INK.black),run=(P,ws,sd)=>{for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],m=[(p[0]+q[0])/2,(p[1]+q[1])/2-.05];seg.push([[W(...p),W(m[0],m[1]),W(...q)],ws[i]*B,(sd+i*.27)%1,i])}},claw=[];
-  for(const g of[-1,1]){for(let i=0;i<4;i++){const w=Math.sin(t*2.3+i*1.65+(g>0?1.5:0)),l=.09*w;run([[g*(.86-.07*i),-.18+.23*i],[g*(1.72-.10*i),-.62+.42*i+l],[g*(2.34-.20*i),-.12+.58*i-l],[g*(2.42-.36*i+.05*w),.66+.52*i-l*1.4]],[.30,.23,.13],.13*i+(g>0?.5:0))}
-    const n=Math.sin(t*1.05+(g>0?2.2:0)),lift=.10*Math.sin(t*.7+g),o=.10+.42*Math.max(0,n)**.6,wx=g*2.02,wy=-1.72+lift;run([[g*.80,-.48],[g*1.62,-.70],[g*2.18,-1.20+lift*.5],[wx,wy]],[.40,.46,.52],.31+(g>0?.4:0));claw.push([g,wx,wy,o])}
+const BEAST=(()=>{const q=new URLSearchParams(location.search).get('beast'),S=[['#8A4CA6','#A874BE','y'],['#1F8A86','#58B7A8','o'],['#C8442E','#E58A4E','y'],['#2F5FB3','#6C97D6','o'],['#C23C7C','#E07FAE','y'],['#7F8A26','#B0B552','r'],['#B8621B','#E0A044','g'],['#3D3F8F','#7C7CC4','r']];let l=-1;try{l=+(localStorage.getItem('evac-beast')??-1)}catch(e){}let i;do i=Math.random()*S.length|0;while(i===l);if(DID==='kraken')try{localStorage.setItem('evac-beast',i)}catch(e){}let crab=Math.random()<.5;try{const was=localStorage.getItem('evac-crab');if(was!==null)crab=was!=='1';if(q)crab=q==='crab';if(DID==='kraken')localStorage.setItem('evac-crab',crab?'1':'0')}catch(e){}if(q&&!new URLSearchParams(location.search).has('film'))try{const u=new URL(location.href);u.searchParams.delete('beast');history.replaceState(null,'',u)}catch(e){}return{crab,a:tint(hex(S[i][0])),b:tint(hex(S[i][1])),eye:{y:[1,.82,.22],o:[.99,.62,.20],r:[.93,.34,.24],g:[.62,.88,.42]}[S[i][2]]}})(),KRK=BEAST.a,KRK2=BEAST.b;
+/* each claw has its own mind: it opens slowly, holds, and snaps. 0 shut, 1 wide */
+function pinch(g,k){const T=boil/12*(g>0?.62:.47)+(g>0?.3:.75),n=Math.floor(T),f=T-n,to=.25+.75*hsh(n+(g>0?40:90),3),hot2=k.hunt&&k.near?1:0,o=f<.5?to*(1-(1-f/.5)**2):f<.78?to:f<.86?to*(1-(f-.78)/.08):0;return clamp(Math.max(o,hot2*(.75+.25*Math.sin(boil*.9+g))*(f<.8?1:0)),0,1)}
+function drawCrab(k){const B=3.9*SZ,t=boil*.30,a=Math.atan2(k.uy,k.ux)+(k.side||0)+.035*Math.sin(t*1.7),c=Math.cos(a),s=Math.sin(a),W=(x,y)=>[k.x+(x*c-y*s)*B,k.y+(x*s+y*c)*B],q0=seedL,seg=[],DK=[.50,.33,.46],INKK=tint(INK.black),run=(P,ws,sd)=>{for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],m=[(p[0]+q[0])/2,(p[1]+q[1])/2-.05];seg.push([[W(...p),W(m[0],m[1]),W(...q)],ws[i]*B,(sd+i*.27)%1,i])}},claw=[];
+  for(const g of[-1,1]){/* sideways steps: every leg reaches out along the way he is going, then pulls */for(let i=0;i<4;i++){const ph=t*2.5+i*1.65+(g>0?1.5:0),w=.17*Math.sin(ph),l=.10*Math.max(0,Math.cos(ph));run([[g*(.86-.07*i),-.18+.23*i],[g*(1.72-.10*i)+w*.5,-.60+.42*i-l],[g*(2.34-.20*i)+w,-.12+.58*i-l],[g*(2.44-.36*i)+w*1.35,.66+.52*i-l*1.5]],[.30,.23,.13],.13*i+(g>0?.5:0))}
+    const o=pinch(g,k),sw=.10*Math.sin(t*.55+g*1.3),wx=g*(1.98+.08*Math.sin(t*.4+g)),wy=-1.55+sw,ax=-g*(.34+.10*Math.sin(t*.47+g*2));run([[g*.80,-.48],[g*1.62,-.66],[g*2.16,-1.12+sw*.5],[wx,wy]],[.40,.46,.52],.31+(g>0?.4:0));claw.push([g,wx,wy,ax,o])}
   for(const[P,w]of seg)ribbon(P,w*1.05,WET,.9);ribbons();
-  const fin=(f,c,m,al)=>{for(const[g,x,y,o]of claw){let p=W(x-g*.02,y-.42);stamp(p[0],p[1],a-g*.25,B*.60*f,B*.74*f,1,c,al,.2+g*.1);/* the fixed finger, then the one that snaps */
-      p=W(x-g*.42+g*o*.18,y-1.42);shape(p[0],p[1],Math.cos(a+g*o*.25),Math.sin(a+g*o*.25),g*B*.98*f,B*1.12*f,6.3,0,c,al);p=W(x-g*(.62+o*.75),y-1.02+o*.10);const r=a-g*(.22+o*.95);shape(p[0],p[1],Math.cos(r),Math.sin(r),-g*B*.60*f,B*.80*f,6.6,0,c,al)}stamps(m)};
+  const fin=(f,c1,m,al)=>{for(const[g,x,y,ax,o]of claw){const ux=Math.sin(ax),uy=-Math.cos(ax);let p=W(x+ux*.40,y+uy*.40);stamp(p[0],p[1],a+ax,B*.60*f,B*.70*f,1,c1,al,.2+g*.1);
+      /* two hinged fingers: 12 degrees apart when shut, 75 when wide */
+      const open=.21+1.10*o;for(const q of[-1,1]){const big=q===g,th=ax+q*(big?.10+open*.18:open*.82-.10),W2=big?.56:.46,H2=big?1.02:.90,hx=x+ux*.78-uy*q*.20,hy=y+uy*.78+ux*q*.20,r=a+th;p=W(hx+Math.sin(th)*H2*.86,hy-Math.cos(th)*H2*.86);shape(p[0],p[1],Math.cos(r),Math.sin(r),-q*B*W2*f,B*H2*f,6.2+.3*(big?1:0),0,c1,al)}}stamps(m)};
   seg.sort((p,q)=>p[3]-q[3]);for(const[P,w,sd,i]of seg){seedL=sd;ribbon(P,w,i>1?KRK2:KRK,1);if(!i){seedL=sd+.4;ribbon(P.slice(0,2),w*.8,DK,.55)}}mark();seedL=q0;
-  fin(1.03,WET,0,.93);fin(1,KRK,1,1);for(const[g,x,y]of claw){const p=W(x-g*.02,y-.30);stamp(p[0],p[1],g,B*.40,B*.46,0,KRK2,.6,.3)}stamps(1);
+  fin(1.03,WET,0,.93);fin(1,KRK,1,1);for(const[g,x,y,ax]of claw){const p=W(x+Math.sin(ax)*.42,y-Math.cos(ax)*.42);stamp(p[0],p[1],a+g,B*.40,B*.46,0,KRK2,.6,.3)}stamps(1);
   const m=W(0,0);shape(m[0],m[1],c,s,B*1.42,B*1.10,5.2,0,WET,.96);stamps(0);shape(m[0],m[1],c,s,B*1.40,B*1.08,5.2,0,KRK,1);stamps(1);
   for(let i=0;i<10;i++){const p=W((hsh(i,3)-.5)*1.7,(hsh(i,4)-.4)*1.0),z=B*(.025+.05*hsh(i,5));stamp(p[0],p[1],i,z,z,1,KRK,.75,hsh(i,6))}stamps(1);
   /* sunk black sockets, and narrow eyes that glare inward */
-  for(const g of[-1,1]){const p=W(g*.34,-.80);stamp(p[0],p[1],-g*.45,B*.25,B*.17,1,INKK,.95,.2)}stamps(1);for(const g of[-1,1]){const p=W(g*.34+k.ux*.03,-.80);shape(p[0],p[1],Math.cos(a-g*.5),Math.sin(a-g*.5),B*.165,B*.062,0,0,GLOW,1)}shapes();for(const g of[-1,1]){const p=W(g*.34+k.ux*.03,-.80);shape(p[0],p[1],Math.cos(a-g*.5),Math.sin(a-g*.5),B*.17,B*.066,0,0,BEAST.eye,1);shape(p[0]-g*B*.03,p[1],0,1,B*.06,B*.022,0,0,INKK,1)}shapes(1)}
+  for(const g of[-1,1]){const p=W(g*.34,-.80);stamp(p[0],p[1],a-g*.45,B*.25,B*.17,1,INKK,.95,.2)}stamps(1);for(const g of[-1,1]){const p=W(g*.34,-.80);shape(p[0],p[1],Math.cos(a-g*.5),Math.sin(a-g*.5),B*.165,B*.062,0,0,GLOW,1)}shapes();for(const g of[-1,1]){const p=W(g*.34,-.80),e=W(g*.31,-.80);shape(p[0],p[1],Math.cos(a-g*.5),Math.sin(a-g*.5),B*.17,B*.066,0,0,BEAST.eye,1);shape(e[0],e[1],-s,c,B*.06,B*.022,0,0,INKK,1)}shapes(1)}
+/* in the sea: half under, with rings running off it */
+function sunk(k){const w=k.wet||0;if(w<.03)return;const B=3.9*SZ;stamp(k.x,k.y,boil*.004,B*2.5,B*2.1,1,[.58,.78,.78],.66*w,.3);stamps(1,1)}
+function rings2(k){const w=k.wet||0;if(w<.03)return;const B=3.9*SZ,q0=seedL;for(let i=0;i<3;i++){const f=(boil*.022+i/3)%1,R=B*(1.5+1.7*f),P=[];for(let j=0;j<=26;j++){const a=i*2.1+j/26*4.6;P.push([k.x+Math.cos(a)*R*(1+.05*Math.sin(a*5+i)),k.y+Math.sin(a)*R*.86*(1+.05*Math.sin(a*4))])}seedL=i*.3+.1;ribbon(P,B*.10*(1-f*.5),WET,.75*w*(1-f)*Math.min(1,f*6))}ribbons();seedL=q0}
 '''
 SHOVE=r'''/* the turquoise edge of the water shoves boats along in front of it. They ride it for a moment, then make for the nearest dry bank ahead */
 const blue=(x,y)=>!HIGH||!evac?-99:Math.max(front-DP(y)-6,DID==='waves'?evT-doom[gcell(x,y)]-6:-99),FWD=()=>BIG?-1:1;
@@ -61,7 +67,7 @@ return PAPER*pow(clamp(c/PAPER,.02,1.),vec3(max(.13+.17*r+(1.75+.95*q)*bleed+rim
     R("$('look').onclick=()=>{$('result').hidden=true};","{const away=()=>{$('result').hidden=true;$('back').hidden=false};$('look').onclick=away;$('result').addEventListener('click',e=>{if(e.target===$('result'))away()});$('back').onclick=()=>{$('result').hidden=false;$('back').hidden=true}}")
     R('<button id="how">How to play</button>','<button id="back" hidden>My results</button><button id="how">How to play</button>')
     # --- monsters: a shell and a claw for the stamp shader
-    R("if(I>3.5){float v=q.y*.5+.5","""if(I>5.5){float n=dab(w/9.+V*5.).g,o=1.-length(q),y=length(q-vec2(.50,.10))-.70-.045*abs(sin(atan(q.y-.1,q.x-.5)*11.))+.02*n,e=min(o,y*1.15);m=smoothstep(0.,.05,e);d=clamp(.06+.62*exp(-max(e,0.)/.085)+.25*n+.30*dab(q*.2+V*3.).b+.25*smoothstep(-.2,1.,q.y),0.,1.2);}
+    R("if(I>3.5){float v=q.y*.5+.5","""if(I>5.5){float u=clamp((1.-q.y)*.5,0.,1.),n=dab(w/9.+V*5.).g,xc=mix(.05,.62,u*u)-.52*sin(3.1416*pow(u,.8)),dx=q.x-xc,hw=.40*pow(1.-u,.62)*smoothstep(-.02,.10,u)+.015;if(dx>0.)hw-=.075*pow(abs(sin(u*20.)),2.)*(1.-u);float e=(hw-abs(dx))+.015*n;m=smoothstep(0.,.045,e)*step(-1.,q.y)*step(q.y,1.);d=clamp(.10+.62*exp(-max(e,0.)/.08)+.25*n+.30*dab(q*.2+V*3.).b+.38*smoothstep(.55,1.,u)+.2*smoothstep(.3,0.,u),0.,1.2);}
 else if(I>4.5){float an=atan(q.y,q.x),n=dab(w/13.+.3).g,b=dab(w/34.).b,top=smoothstep(.10,-.25,q.y),l=length(vec2(q.x*(1.+.42*max(q.y,0.)*max(q.y,0.)+.10*abs(q.x)),q.y*(1.06-.12*abs(q.x)))),tooth=abs(fract(an*3.02+.5)-.5)*2.,e=.90-l+top*(.115*tooth-.045)+.012*n;m=smoothstep(0.,.03,e);
 float gr=smoothstep(.05,0.,abs(abs(q.x)-.30-.18*q.y*q.y-.03*n))*smoothstep(.62,.2,abs(q.y-.05))+smoothstep(.04,0.,abs(q.y-.02-.30*q.x*q.x))*smoothstep(.55,.2,abs(q.x));
 d=clamp(-.12+.95*exp(-max(e,0.)/.17)+.45*exp(-max(e,0.)/.045)+.22*n+.30*b+.28*gr+.35*smoothstep(.1,.9,q.y)+.22*smoothstep(-.3,-.8,q.y),-.2,1.25);}
@@ -69,7 +75,21 @@ else if(I>3.5){float v=q.y*.5+.5""")
     s,k=re.subn(r"KRK=tint\(hex\('#8A4CA6'\)\),KRK2=tint\(hex\('#A874BE'\)\),","",s);assert k==1
     R("/* every flame is","%BEAST%/* every flame is",s.count("/* every flame is")) if s.count("/* every flame is") else R("function drawDis(){","%BEAST%function drawDis(){")
     s=s.replace("%BEAST%",BEAST,1).replace("%BEAST%","")
-    R("if(DID==='kraken'&&evT>=DD.at){","if(DID==='kraken'&&evT>=DD.at&&BEAST.crab)drawCrab(DD);else if(DID==='kraken'&&evT>=DD.at){")
+    R("if(DID==='kraken'&&evT>=DD.at){","if(DID==='kraken'&&evT>=DD.at)rings2(DD);if(DID==='kraken'&&evT>=DD.at&&BEAST.crab)drawCrab(DD);else if(DID==='kraken'&&evT>=DD.at){")
+    R("\n  if(DID==='meteors')for(const m of DD.M){","\n  if(DID==='kraken'&&evT>=DD.at)sunk(DD);\n  if(DID==='meteors')for(const m of DD.M){")
+    # --- it hunts: crowds nobody is leading, and every so often a boat
+    R("if((k.next-=dt)<0||!k.goal){k.next=5;","""{/* back into the sea after a ship */const wetNow=onLand(k.x,k.y)===0?1:0;k.wet=(k.wet||0)+(wetNow-(k.wet||0))*Math.min(1,dt*2.2);if(k.side===undefined){k.side=k.ux>=0?0:Math.PI;k.hw=26}k.near=0;
+       if(!k.hunt&&(k.hw-=dt)<0){let b=1e9;for(const v of craft)if(v.kind==='boat'&&v.st!=='sink'){const d=hyp(v.x-k.x,v.y-k.y)-(v.riders.length?6:0);if(d<b){b=d;k.hunt=v}}k.hl=BIG?24:19;if(k.hunt){alarm=Math.max(alarm,.6);say(`${BEAST.crab?'The crab':'The kraken'} is going after a ferry. Move the boat!`,5)}else k.hw=20}
+       if(k.hunt){const v=k.hunt;if((k.hl-=dt)<0||v.st==='sink'||!craft.includes(v)){if(v.st!=='sink'&&craft.includes(v))say('The ferry got away.',3);k.hunt=null;k.hw=rand(24,36);k.next=0}else{k.goal=[v.x,v.y];k.next=1;k.near=hyp(v.x-k.x,v.y-k.y)<11*SZ?1:0}}}
+     if(!k.hunt&&((k.next-=dt)<0||!k.goal)){k.next=5;""")
+    R("k.at+16?3.4:BIG?1.35:1.7)-k.v)","k.at+16?3.4:(BIG?1.35:1.7)*(k.hunt?1.35:1)*(1+(k.wet||0)*.95))-k.v)")
+    i=s.index("const t=Math.min(1,dt*1.1),ux=k.ux+(dx/d-k.ux)*t");j=s.index("k.x+=k.ux*k.v*dt;",i)
+    s=s[:i]+"/* a crab does not turn round to go back: it just scuttles the other way */if(BEAST.crab&&(dx*k.ux+dy*k.uy)/d<-.45&&d>2){k.ux=-k.ux;k.uy=-k.uy;k.side+=Math.PI;k.v*=.15}turn(k,dx,dy,Math.min(1,dt*1.1));"+s[j:]
+    # --- loose crowds bolt when it comes near; people you are leading keep their heads
+    R("k.x+=k.ux*k.v*dt;k.y+=k.uy*k.v*dt;","k.x+=k.ux*k.v*dt;k.y+=k.uy*k.v*dt;if((k.fr=(k.fr||0)-dt)<0){k.fr=.5;for(const p of people)if(!p.grp&&!p.wild&&(p.st==='walk'||p.st==='wait'||p.st==='mill')&&!isX(p.e)&&hyp(p.x-k.x,p.y-k.y)<(BIG?13:20)&&rnd()<.6){if(p.st==='wait'){p.at.q--;p.at=null;p.st='mill';p.w=rand(0,.3);p.e=undefined}p.wild=4+(rnd()*5|0)}}")
+    R("`The kraken took a ${","`${BEAST.crab?'The crab':'The kraken'} took a ${")
+    R("for(const p of people)if(onFoot(p)&&onLand(p.x,p.y)===1){const k=(p.x/6|0)","for(const p of people)if(onFoot(p)&&onLand(p.x,p.y)===1&&!(DID==='kraken'&&p.grp)){const k=(p.x/6|0)")
+    R("let v=(evac?K.run*(p.wild?1.15:1):","let v=(evac?K.run*(p.wild?1.15:p.ord&&DID==='kraken'?1.3:1):")
     R("stamp(x,y,g,B*.29,B*.27,1,FY,1,.2+g*.1)","stamp(x,y,g,B*.29,B*.27,1,BEAST.eye,1,.2+g*.1)")
     s=s.replace("kraken:' from the kraken'","kraken:BEAST.crab?' from the giant crab':' from the kraken'")
     R("window.G={","window.G={BEAST,blue,ahead,")

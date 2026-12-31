@@ -12,7 +12,7 @@ function flip(l,k){for(const t of l.trains)if(t.k===k&&!t.lost){t.d=-t.d;t.v=0;t
 /* a track turns round once every train on it has gone as far as it needs to */
 function dispatch(l,dt){l.A=serves(l);l.hold=l.hold||[0,0];for(const k of[0,1]){const G=l.trains.filter(t=>t.k===k&&!t.lost);if(!G.length)continue;const d=G[0].d;l.B=l.B||[];l.B[k]=bound(l,d);
     if(!G.every(t=>t.done&&t.dwell<=0)){l.hold[k]=0;continue}if(!l.A.length&&(l.B[k]!==null||!(l.out0||l.out1)))continue;/* nothing open: wait there */
-    const off=l.B[k]!==null&&(l.B[k]<0||l.B[k]>l.len);l.hold[k]+=dt;if(l.hold[k]>(off?Math.max(1.5,K.layover-OFFMAP/3.6):.5))flip(l,k)}}
+    l.hold[k]+=dt;if(l.hold[k]>.4)flip(l,k)}}
 function allOff(t,l){const c=t.cars[2]||t.cars[0],n=nearNode(c.x,c.y,k=>!bad(NX[k],NY[k],3)&&adj[k].some(e=>!wet[e]));if(n<0||hyp(NX[n]-c.x,NY[n]-c.y)>=9)return;for(const r of t.riders)if(r){unmark(r);r.bw=null;r.at=null;r.t=null;r.e=undefined;r.n=n;r.st='mill';r.w=rand(0,.8);r.fresh=0;r.walks=1}t.riders=[];if(!l.told){l.told=1;say(`The ${lname(l)} line is cut off. Everyone is getting off.`,4)}}
 '''
 def shuttle(f,ny):
@@ -28,13 +28,15 @@ def shuttle(f,ny):
     tr='track(' if not ny else 'track(l,'
     R("function placeTrain(t){const l=t.l,p=tseen(t),off=%sp.d<0)*(t.swT>0?1-2*Math.max(0,t.swT)/1.1:1);"%tr,"function placeTrain(t){const l=t.l,p={s:t.s+trainLen()/2,d:1},off=%st.k);"%tr)
     R("const p=tseen(t);if((p.d<0)!==!!back)continue;","if(t.k!==back)continue;const p=tpos(t);")
-    R("function moveTrain(t,dt){if(t.swT>0)t.swT-=dt;if(t.lost)return;const l=t.l,L=l.len,p=tpos(t),len=trainLen();",JS.replace('%FAR%','90' if not ny else '58')+"function moveTrain(t,dt){if(t.lost)return;const l=t.l,L=l.len,len=trainLen();if(!l.out0)t.s=Math.max(t.s,len/2);if(!l.out1)t.s=Math.min(t.s,L-len/2);const p=tpos(t);")
+    R("function moveTrain(t,dt){if(t.swT>0)t.swT-=dt;if(t.lost)return;const l=t.l,L=l.len,p=tpos(t),len=trainLen();",JS.replace('%FAR%','20' if not ny else '34')+"function moveTrain(t,dt){if(t.lost)return;const l=t.l,L=l.len,len=trainLen();if(!l.out0)t.s=Math.max(t.s,len/2);if(!l.out1)t.s=Math.min(t.s,L-len/2);const p=tpos(t);")
     R("if(evac&&!t.away&&t.cars[1]&&deadly(","if(evac&&t.s>0&&t.s<L&&t.cars[1]&&deadly(")
     R("t.dwell-=dt;if(t.away&&t.dwell<=0){t.away=0;t.ghost=0;t.v=7;return}","t.dwell-=dt;")
     R("let lim=1e9,stop=null;for(const q of l.S){if(!q.on||q===t.last||evac&&(bad(q.st.x,q.st.y,4)||q.cut))continue;const d=(q.s-p.s)*p.d+len/2;if(d>=0&&d<lim){lim=d;stop=q}}",
       "let lim=1e9,stop=null;for(const q of l.A){if(q===t.last||t.fresh&&t.last&&Math.abs(hop(l,q)-hop(l,t.last))<3)continue;const d=(hop(l,q)-t.s)*t.d;if(d>=-.05&&d<lim){lim=Math.max(0,d);stop=q}}\n  /* go no further than there is any reason to */\n  const B=l.B[t.k],eb=B===null?0:(B-t.s)*t.d;t.done=0;if(eb<=.08&&!(stop&&lim<=.08)){t.done=1;t.v=0;if(evac&&!l.A.length&&!l.out0&&!l.out1&&t.riders.some(Boolean)){allOff(t,l);t.dwell=1.5}return}if(eb<lim-.02){lim=eb;stop=null}")
     cut("for(const o of l.trains)if(o!==t&&!(o.lost)){let d=o.u-t.u;","stop=null}}}","for(const o of l.trains)if(o!==t&&o.k===t.k&&!o.lost){const d=(o.s-t.s)*t.d;if(d>0&&d<len*3+4){const g=Math.max(0,d-len*1.13);if(g<lim){lim=g;stop=null;if(g<.6&&o.done)t.done=1}}}if(t.done)t.v=Math.min(t.v,1);")
     R("turnBack(t,p,len);if(t.dwell>0)return;for(const r of t.riders)if(r)r.goal=0;t.v=0;t.last=null;for(const x of l.X)if(x.lock.by===t)x.lock.by=null;return}" if ny else "turnBack(t,p,len);if(t.dwell>0)return;t.v=0;t.last=null;for(const x of l.X)if(x.lock.by===t)x.lock.by=null;return}","turnBack(t);return}")
+    # out of the city they open up
+    R("const vt=Math.min(evac?%s,"%('8:6.5' if not ny else '7:5'),"const cx=t.cars[1]?t.cars[1].x:50,vt=Math.min(%s?14:evac?%s,"%(('cx<-4||cx>104','8:6.5') if not ny else ('cx<2','7:5')))
     R("const u0=t.u;t.u+=t.v*dt;","const s0=t.s;t.s+=t.d*t.v*dt;")
     R("Math.abs(t.last.s-tpos(t).s)>len+1","Math.abs(hop(l,t.last)-t.s)>len*.6+1")
     R("len*.6+1)t.last=null;","len*.6+1)t.last=null,t.fresh=0;")

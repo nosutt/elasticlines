@@ -44,7 +44,7 @@ def paint(f,ny):
     R("Z.line=px(2.2*g);Z.gauge=px(6*g)" if not ny else "Z.line=px(1.55*g);Z.gauge=px(3.9*g)","Z.line=px(%s*g);Z.gauge=px(%s*g)"%(('2.9','7.2') if not ny else ('1.6','3.9')))
     R("Z.boat=px(19*g)" if not ny else "Z.boat=px(17*g)","Z.boat=px(%s*g)"%('22' if not ny else '19'))
     R("b.line-.%s"%('3' if not ny else '2'),"b.line+(b.n>0?-.3:2)")
-    s,n=re.subn(r'shove:\.\d+','shove:.96' if not ny else 'shove:.9',s);assert n==1;R('layover:7','layover:%d'%(40 if not ny else 30))
+    s,n=re.subn(r'shove:\.\d+','shove:.98' if not ny else 'shove:.9',s);assert n==1;R('layover:7','layover:%d'%(40 if not ny else 30))
     if not ny:R('people:920,each:250','people:1040,each:221')
     R("cap:8,shove","cap:32,shove")
     # ---- boarding

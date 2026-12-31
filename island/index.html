@@ -148,14 +148,12 @@ for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){const a=lines[i
 const CY0=123;let cam={x:W/2,y:CY0,z:1},scale=1,boil=0,cssu=4;const cv=$('c'),dpr=()=>cv.width/cv.clientWidth,px=n=>n/cssu;
 const Z={};function sizes(){const g=Math.pow(clamp(cam.z,1,9),.78),u=Math.pow(clamp(cam.z,1,9),.6);Z.dot=px(2.15*u);Z.carL=px(7*g);Z.carW=px(3.7*g);Z.tL=px(13.6*g);Z.tW=px(7.6*g);Z.tG=Z.tL*.14;Z.line=px(2.9*g);Z.gauge=px(7.2*g);Z.boat=px(22*g);Z.heli=px(27*g);Z.st=px(4.5*u)}
 const CARS=4,trainLen=()=>CARS*(Z.tL+Z.tG)-Z.tG,track=back=>(back?-.5:.5)*Z.gauge;
-const trains=[];for(const l of lines)for(let n=l.n==='PATH'?1:2,k=0;k<n;k++){const t={l,u:(k+.25)/n*2*l.len,v:0,dwell:0,last:null,cars:[],riders:[],wait:0};trains.push(t);l.trains.push(t)}
-const tpos=t=>t.u<t.l.len?{s:t.u,d:1}:{s:2*t.l.len-t.u,d:-1};
+const trains=[];for(const l of lines)for(let n=l.n==='PATH'?1:2,k=0;k<n;k++){const m=(n+1-k%2)>>1,t={l,k:k%2,d:k%2?-1:1,done:0,s:((k>>1)+(k%2?.62:.38))/m*l.len,v:0,dwell:0,last:null,cars:[],riders:[],wait:0};trains.push(t);l.trains.push(t)}
+const tpos=t=>({s:t.s+t.d*trainLen()/2,d:t.d});
 const q0={},q1={},lname=l=>l.g==='PATH'?'PATH':l.g.toLowerCase();
 function ripple(l,s,o){for(const x of l.X){if(!x.live)continue;const d=(s-x.s)/(Z.tW*2.8);if(d>3||d<-3)continue;const w=Math.exp(-d*d);o.x+=x.ax*w;o.y+=x.ay*w}return o}
-/* a train that leaves the map rides on out of sight, then comes back on the other track */
-const tseen=t=>{const p=tpos(t);if(!t.away)return p;const e=t.away-t.dwell,h=t.away/2,r=8*(e<h?e:t.dwell),far=t.u>0;return{s:far?t.l.len+r:-r,d:(e<h)===far?1:-1,out:e<h}};
 function onTrack(l,s,off,o){(s<0||s>l.len?beyond:lp)(l,s,o);o.x+=o.nx*off;o.y+=o.ny*off;return ripple(l,s,o)}
-function placeTrain(t){const l=t.l,p=tseen(t),off=track(p.d<0)*(t.swT>0?1-2*Math.max(0,t.swT)/1.1:1);for(let k=0;k<CARS;k++){const a=onTrack(l,p.s-p.d*k*(Z.tL+Z.tG),off,q0),x=a.x,y=a.y,b=onTrack(l,p.s-p.d*(k*(Z.tL+Z.tG)+Z.tL),off,q1);const dx=x-b.x,dy=y-b.y,m=hyp(dx,dy)||1,c=t.cars[k]||(t.cars[k]={ux:1,uy:0});c.x=(x+b.x)/2;c.y=(y+b.y)/2;if(m>.2){c.ux=dx/m;c.uy=dy/m}}}
+function placeTrain(t){const l=t.l,p={s:t.s+trainLen()/2,d:1},off=track(t.k);for(let k=0;k<CARS;k++){const a=onTrack(l,p.s-p.d*k*(Z.tL+Z.tG),off,q0),x=a.x,y=a.y,b=onTrack(l,p.s-p.d*(k*(Z.tL+Z.tG)+Z.tL),off,q1);const dx=x-b.x,dy=y-b.y,m=hyp(dx,dy)||1,c=t.cars[k]||(t.cars[k]={ux:1,uy:0});c.x=(x+b.x)/2;c.y=(y+b.y)/2;if(m>.2){c.ux=dx/m;c.uy=dy/m}}}
 const ashore=x=>x<7||x>94;
 const DOOR=6.5,REACH=9.5;
 /* who can get on here: people you sent and who have arrived nearby come first, then those waiting, then anyone beside it. bx,by is the boat itself */
@@ -191,23 +189,39 @@ const sq={};function seatCraft(v,dt){for(let k=0;k<v.riders.length;k++){const p=
 let qn=0;function spot(p,i){const A=adj[p.n].filter(e=>!isX(e)),gap=Math.max(Z.dot*2.35,.55);if(!A.length){p.tx=NX[p.n];p.ty=NY[p.n];return}const R=5,W=2,e=A[(i/(R*W)|0)%A.length],row=(i/W|0)%R+R*(i/(R*W*A.length)|0),s=Math.min(eL[e]*.94,1+row*gap),o=at(e,ea[e]===p.n?s:eL[e]-s,tmp),w=(i%W?1:-1)*Math.min(eh[e]*.6,Math.max(Z.dot*1.15,eh[e]*.28))+(p.k0-.5)*Z.dot*.5;p.tx=o.x-o.uy*w;p.ty=o.y+o.ux*w}
 function queueSpot(p){p.qi=qn++;spot(p,Math.max(0,p.at.q-1))}
 function lineUp(){const M=new Map();for(const p of people)if(p.st==='wait'&&p.at){const L=M.get(p.at);L?L.push(p):M.set(p.at,[p])}for(const L of M.values()){L.sort((a,b)=>a.qi-b.qi);L.forEach((p,i)=>spot(p,i))}}
-function moveTrain(t,dt){if(t.swT>0)t.swT-=dt;if(t.lost)return;const l=t.l,L=l.len,p=tpos(t),len=trainLen();
-  if(evac&&!t.away&&t.cars[1]&&deadly(t.cars[1].x,t.cars[1].y)&&onLand(t.cars[1].x,t.cars[1].y)===1){t.lost=1;t.v=0;for(const r of t.riders)if(r)lose(r);t.riders=[];say(`${DI.took||'The water took'} a ${lname(l)} train.`,4);return}
-  if(t.dwell>0){t.dwell-=dt;if(t.away&&t.dwell<=0){t.away=0;t.ghost=0;t.v=7;return}if(t.dwell<.3&&boardingAt(t))t.dwell=.3;t.v=0;return}
-  let lim=1e9,stop=null;for(const q of l.S){if(!q.on||q===t.last||evac&&(bad(q.st.x,q.st.y,4)||q.cut))continue;const d=(q.s-p.s)*p.d+len/2;if(d>=0&&d<lim){lim=d;stop=q}}
-  for(const o of l.trains)if(o!==t&&!(o.lost)){let d=o.u-t.u;if(d<0)d+=2*L;if(d<len*3+4){const g=d-len*1.3-.5;if(g<lim){lim=Math.max(0,g);stop=null}}}
+/* ---------- running the trains. Every train belongs to one track and stays on it. t.s is its middle, t.d the way it is going ---------- */
+const OFFMAP=90;const hop=(l,q)=>{const h=trainLen()/2;return clamp(q.s,l.out0?-1e9:Math.min(h,l.len/2),l.out1?1e9:Math.max(l.len-h,l.len/2))};
+/* the stops worth going to, right now */
+const serves=l=>l.S.filter(q=>q.on&&!(evac&&(bad(q.st.x,q.st.y,4)||q.cut)));
+/* how far a train going this way should go: to the last stop that is open, or off the map if that is the shorter way out from there */
+function bound(l,d){const A=l.A,far=x=>x>0?l.len+OFFMAP:-OFFMAP,o1=d>0?l.out1:l.out0,o0=d>0?l.out0:l.out1;if(!A.length)return o1?far(d):null;
+  const e=A.reduce((a,q)=>(q.s-a.s)*d>0?q:a);if(o1&&(!o0||(d>0?l.len-e.s:e.s)<=(d>0?e.s:l.len-e.s)))return far(d);return hop(l,e)}
+const turned=l=>{for(const x of l.X)if(x.lock.by&&x.lock.by.l===l)x.lock.by=null};
+function flip(l,k){for(const t of l.trains)if(t.k===k&&!t.lost){t.d=-t.d;t.v=0;t.done=0;t.fresh=1;t.ghost=0;if(evac)for(const r of t.riders)if(r)r.goal=0}l.hold[k]=0;turned(l)}
+/* a track turns round once every train on it has gone as far as it needs to */
+function dispatch(l,dt){l.A=serves(l);l.hold=l.hold||[0,0];for(const k of[0,1]){const G=l.trains.filter(t=>t.k===k&&!t.lost);if(!G.length)continue;const d=G[0].d;l.B=l.B||[];l.B[k]=bound(l,d);
+    if(!G.every(t=>t.done&&t.dwell<=0)){l.hold[k]=0;continue}if(!l.A.length&&(l.B[k]!==null||!(l.out0||l.out1)))continue;/* nothing open: wait there */
+    const off=l.B[k]!==null&&(l.B[k]<0||l.B[k]>l.len);l.hold[k]+=dt;if(l.hold[k]>(off?Math.max(1.5,K.layover-OFFMAP/3.6):.5))flip(l,k)}}
+function allOff(t,l){const c=t.cars[2]||t.cars[0],n=nearNode(c.x,c.y,k=>!bad(NX[k],NY[k],3)&&adj[k].some(e=>!wet[e]));if(n<0||hyp(NX[n]-c.x,NY[n]-c.y)>=9)return;for(const r of t.riders)if(r){unmark(r);r.bw=null;r.at=null;r.t=null;r.e=undefined;r.n=n;r.st='mill';r.w=rand(0,.8);r.fresh=0;r.walks=1}t.riders=[];if(!l.told){l.told=1;say(`The ${lname(l)} line is cut off. Everyone is getting off.`,4)}}
+function moveTrain(t,dt){if(t.lost)return;const l=t.l,L=l.len,len=trainLen();if(!l.out0)t.s=Math.max(t.s,len/2);if(!l.out1)t.s=Math.min(t.s,L-len/2);const p=tpos(t);
+  if(evac&&t.s>0&&t.s<L&&t.cars[1]&&deadly(t.cars[1].x,t.cars[1].y)&&onLand(t.cars[1].x,t.cars[1].y)===1){t.lost=1;t.v=0;for(const r of t.riders)if(r)lose(r);t.riders=[];say(`${DI.took||'The water took'} a ${lname(l)} train.`,4);return}
+  if(t.dwell>0){t.dwell-=dt;if(t.dwell<.3&&boardingAt(t))t.dwell=.3;t.v=0;return}
+  let lim=1e9,stop=null;for(const q of l.A){if(q===t.last||t.fresh&&t.last&&Math.abs(hop(l,q)-hop(l,t.last))<3)continue;const d=(hop(l,q)-t.s)*t.d;if(d>=-.05&&d<lim){lim=Math.max(0,d);stop=q}}
+  /* go no further than there is any reason to */
+  const B=l.B[t.k],eb=B===null?0:(B-t.s)*t.d;t.done=0;if(eb<=.08&&!(stop&&lim<=.08)){t.done=1;t.v=0;if(evac&&!l.A.length&&!l.out0&&!l.out1&&t.riders.some(Boolean)){allOff(t,l);t.dwell=1.5}return}if(eb<lim-.02){lim=eb;stop=null}
+  for(const o of l.trains)if(o!==t&&o.k===t.k&&!o.lost){const d=(o.s-t.s)*t.d;if(d>0&&d<len*3+4){const g=Math.max(0,d-len*1.13);if(g<lim){lim=g;stop=null;if(g<.6&&o.done)t.done=1}}}if(t.done)t.v=Math.min(t.v,1);
   if(t.v<.2)t.jam=(t.jam||0)+dt;else t.jam=Math.max(0,(t.jam||0)-dt*.5);if(t.jam>2.2){t.jam=0;t.free=3.2}if(t.free>0)t.free-=dt;else for(const x of l.X){const d=(x.s-p.s)*p.d;if(d<-len-Z.tW*2){if(x.lock.by===t)x.lock.by=null}else if(d>0&&d<len*.7+2){if(!x.lock.by||x.lock.by===t||x.lock.by.lost||x.lock.by.v<.3&&t.wait>2||t.wait>4){if(x.lock.by!==t){x.lock.by=t;t.wait=0}}else{const g=d-Z.tW*1.6;if(g<lim&&g>-.3){lim=Math.max(0,g);stop=null}}}}
   /* turn back before running into the water */
-  if(evac&&!RUB&&(front>0||DID!=='flood')){lp(l,p.s+p.d*7,q0);lp(l,p.s,q1);if((q0.y<front+2&&q0.y<q1.y||doom[gcell(q0.x,q0.y)]<=evT+3&&doom[gcell(q1.x,q1.y)]>evT+3)&&onLand(q0.x,q0.y)===1){turnBack(t,p,len);if(t.dwell>0)return;t.v=0;t.last=null;for(const x of l.X)if(x.lock.by===t)x.lock.by=null;return}}
-  const vt=Math.min(evac?8:6.5,Math.sqrt(2*20*Math.max(0,lim)));t.v+=clamp(vt-t.v,-90*dt,18*dt);if(lim<.03&&!stop)t.v=0;t.wait=t.v<.2?t.wait+dt:Math.max(0,t.wait-dt);const u0=t.u;t.u+=t.v*dt;
+  if(evac&&!RUB&&(front>0||DID!=='flood')){lp(l,p.s+p.d*7,q0);lp(l,p.s,q1);if((q0.y<front+2&&q0.y<q1.y||doom[gcell(q0.x,q0.y)]<=evT+3&&doom[gcell(q1.x,q1.y)]>evT+3)&&onLand(q0.x,q0.y)===1){turnBack(t);return}}
+  const vt=Math.min(evac?8:6.5,Math.sqrt(2*20*Math.max(0,lim)));t.v+=clamp(vt-t.v,-90*dt,18*dt);if(lim<.03&&!stop)t.v=0;t.wait=t.v<.2?t.wait+dt:Math.max(0,t.wait-dt);const s0=t.s;t.s+=t.d*t.v*dt;
   if(stop&&lim-t.v*dt<=.06){t.last=stop;t.v=0;t.dwell=evac?1:1.2;const st=stop.st;let off=0;
     if(!evac)for(let i=0;i<t.riders.length;i++){const r=t.riders[i];if(r&&--r.hops<=0){t.riders[i]=null;stepOff(t,i,r,st,off++)}}
     /* keep seats for people you sent to a stop further along */
     const free=K.cap-t.riders.filter(Boolean).length;let kept=0;for(const q of l.S)if(q.on&&q!==stop&&(q.s-p.s)*p.d>0)for(const g of groups)if(g.go&&g.node===q.st.node)for(const a of people)if(a.grp===g&&(a.st==='wait'||a.st==='walk'))kept++;
     const list=atDoor(st.x,st.y,st.node,o=>o===st,free?99:0);let open=evac?Math.max(0,Math.min(free-kept,Math.round(K.cap*calm(list,st.x,st.y))-t.riders.filter(r=>r&&!r.grp).length)):free,n=0;for(const a of list){if(n>=free)break;if(!a.ord&&open--<=0)continue;const k=FILL.find(k=>!t.riders[k]);getOn(a);t.riders[k]=a;a.st='ride';a.t=t;a.k=k;stepIn(t,a,st,n+off*1.2);a.hops=2+(rnd()*6|0);n++}}
-  if(t.last&&Math.abs(t.last.s-tpos(t).s)>len+1)t.last=null;
+  if(t.last&&Math.abs(hop(l,t.last)-t.s)>len*.6+1)t.last=null,t.fresh=0;
   /* off the edge of the picture: everyone aboard is out, and the train rests before it comes back */
-  if(u0<L&&t.u>=L||t.u>=2*L){t.u=t.u>=2*L?0:L;t.last=null;t.v=0;const out=t.u?l.out1:l.out0;t.dwell=out?K.layover:1.5;if(out){t.away=t.dwell;t.ghost=t.riders.slice()}for(const x of l.X)if(x.lock.by===t)x.lock.by=null;if(!out)return;for(const r of t.riders)if(r){if(evac)freed(r,'train');else{r.at=null;goInside(r,homes[rnd()*homes.length|0].node,rand(3,12))}}t.riders=[]}}
+  if(l.out1&&s0<L&&t.s>=L||l.out0&&s0>0&&t.s<=0){t.ghost=t.riders.slice();for(const r of t.riders)if(r){if(evac)freed(r,'train');else{r.at=null;goInside(r,homes[rnd()*homes.length|0].node,rand(3,12))}}t.riders=[]}}
 function moveCrossings(dt){const len=trainLen();for(const l of lines)for(const x of l.X){let on=0,dx=0,dy=0;for(const t of x.o.trains){const p=tpos(t),h=(p.s-x.os)*p.d;if(h>-Z.tW&&h<len+Z.tW*.6){on=1;const c=t.cars[1]||t.cars[0],k=.4+.6*Math.min(1,t.v/7);dx=c.ux*k;dy=c.uy*k}}
     if(on||x.live){const A=Z.tW*1.9;x.vx+=((dx*A-x.ax)*60-x.vx*4)*dt;x.vy+=((dy*A-x.ay)*60-x.vy*4)*dt;x.ax+=x.vx*dt;x.ay+=x.vy*dt;const G=(Z.tW*.5+Z.line*.9+px(2))/x.sn;x.gap=on?G:Math.max(0,x.gap-G*1.9*dt);x.live=on||x.gap>0||hyp(x.ax,x.ay)>Z.tW*.03||hyp(x.vx,x.vy)>Z.tW*.1;if(!x.live)x.ax=x.ay=x.vx=x.vy=0}}}
 
@@ -375,10 +389,9 @@ const gq={};function goes(l,s,d){for(let q=s;q>0&&q<l.len;q+=d*1.6){lp(l,q,gq);i
 let cutAt=0;function cuts(dt){if(BIG||RUB||DID==='flood'||DID==='virus'||(cutAt-=dt)>0)return;cutAt=1;for(const l of lines)for(const q of l.S){const c=!goes(l,q.s,1)&&!goes(l,q.s,-1);if(c!==!!q.cut){q.cut=c;redo=true}}for(const s of stations)s.cut=s.L.some(q=>q.on)&&s.L.every(q=>!q.on||q.cut)}
 const shutSt=s=>bad(s.x,s.y,4)||s.cut;
 /* turn round where it stands: the last car becomes the first, and it slides over to the other track */
-function turnBack(t,p,len){const l=t.l,L=l.len,held=T-(t.tb===undefined?-99:t.tb)<5;/* danger at both ends: it stays put and lets everyone off */
-  if((held&&!(BIG&&DID==='flood')||DID!=='flood'&&!goes(l,p.s,-p.d))&&t.riders.some(Boolean)){const c=t.cars[2]||t.cars[0],n=nearNode(c.x,c.y,k=>!bad(NX[k],NY[k],3)&&adj[k].some(e=>!wet[e]));if(n>=0&&hyp(NX[n]-c.x,NY[n]-c.y)<9){for(const r of t.riders)if(r){unmark(r);r.at=null;r.t=null;r.e=undefined;r.n=n;r.st='mill';r.w=rand(0,.8);r.fresh=0;r.walks=1}t.riders=[];if(!l.told){l.told=1;say(`The ${lname(l)} line is cut off. Everyone is getting off.`,4)}}}
-  if(held){t.v=0;t.dwell=1.5;return}t.tb=T;
-  const s=clamp(p.s-p.d*len,.01,L-.01);t.u=p.d>0?2*L-s:s;t.swT=1.1;/* everyone keeps their own seat */const N=[];for(const r of t.riders)if(r){r.k=NSEAT-1-r.k;N[r.k]=r}t.riders=N}
+function turnBack(t){const l=t.l,held=T-(t.tb===undefined?-99:t.tb)<5;/* danger at both ends: it stays put and lets everyone off */
+  if((held&&!(BIG&&DID==='flood')||DID!=='flood'&&!goes(l,t.s,-t.d))&&t.riders.some(Boolean))allOff(t,l);
+  if(held){t.v=0;t.dwell=1.5;return}for(const o of l.trains)if(o.k===t.k)o.tb=T;flip(l,t.k);t.last=null}
 const onFoot=p=>p.st==='walk'||p.st==='wait'||p.st==='mill'||p.st==='stand';
 /* where the most people are standing around, seen from a place */
 function crowdNear(x,y,far,skip){const B=new Map();for(const p of people)if(onFoot(p)&&onLand(p.x,p.y)===1){const k=(p.x/6|0)*1000+(p.y/6|0),b=B.get(k);if(b){b[0]++;b[1]+=p.x;b[2]+=p.y}else B.set(k,[1,p.x,p.y])}let best=null,m=0;for(const[n,a,b]of B.values()){const X=a/n,Y=b/n;if(skip&&skip.some(s=>hyp(s[0]-X,s[1]-Y)<9))continue;const w=n/(1+hyp(X-x,Y-y)/far);if(w>m){m=w;best=[X,Y,n]}}return best}
@@ -472,7 +485,7 @@ function piers(dt){trouble.length=0;for(const v of craft){if(v.st==='sink'){if(v
 function wreck(c){c.st='wreck';c.v=0;c.aside=0;for(let k=0;k<c.k;k++){const p=newP(c.x,c.y);p.st='walk';p.e=c.e;p.d=c.d;p.s=clamp(c.s+rand(-1,1),0,eL[c.e]);p.n=c.d?eb[c.e]:ea[c.e];p.wild=1;people.push(p)}}
 function giveUp(dt){for(const c of cars){if(c.st==='wreck'){c.aside=Math.min(1,c.aside+dt/12);continue}if(c.st==='go'&&c.w>K.giveup+c.tone*9)wreck(c)}}
 const leftIn=()=>Math.max(0,goal0-safe-lost);
-function step(dt){T+=dt;shake=Math.max(0,shake-dt*.7);if(evac)runEvac(dt);else if(redo){for(const g of groups)if(g.go)spread(g.D,g.N,[[g.node,0]],1);redo=false}reopen(dt);if((T*2|0)!==((T-dt)*2|0)){lineUp();tidy();if(!evac)for(let i=people.length;i--;)if(people[i].st==='gone'){people[i]=people[people.length-1];people.pop()}}for(const t of trains){moveTrain(t,dt);placeTrain(t)}moveCrossings(dt);moveCars(dt);movePeople(dt);for(const v of craft.slice()){moveCraft(v,dt);seatCraft(v,dt)}}
+function step(dt){T+=dt;shake=Math.max(0,shake-dt*.7);if(evac)runEvac(dt);else if(redo){for(const g of groups)if(g.go)spread(g.D,g.N,[[g.node,0]],1);redo=false}reopen(dt);if((T*2|0)!==((T-dt)*2|0)){lineUp();tidy();if(!evac)for(let i=people.length;i--;)if(people[i].st==='gone'){people[i]=people[people.length-1];people.pop()}}for(const l of lines)dispatch(l,dt);for(const t of trains){moveTrain(t,dt);placeTrain(t)}moveCrossings(dt);moveCars(dt);movePeople(dt);for(const v of craft.slice()){moveCraft(v,dt);seatCraft(v,dt)}}
 const gateOpen=g=>((T+g.t0)%10)<5;
 function movePeople(dt){for(const p of people){
     if(p.st==='ride'){carSeat(p.t,p.k,p,sq);if(p.bw)walkOn(p,dt,sq.x,sq.y);else{p.x=sq.x;p.y=sq.y}p.fresh=1;continue}
@@ -572,7 +585,7 @@ function mark(m=1){if(!rn)return;const u=use(pRib);gl.uniform1f(u.mode,m);gl.ble
 const OVER=()=>gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 function dashed(P,w,c,a,on=px(6),off=px(5)){let cur=[],s=0,draw=true;for(let i=0;i<P.length-1;i++){const x0=P[i][0],y0=P[i][1],dx=P[i+1][0]-x0,dy=P[i+1][1]-y0,L=hyp(dx,dy)||1e-6;let d=0;if(draw&&!cur.length)cur.push([x0,y0]);while(d<L){const need=(draw?on:off)-s,st=Math.min(need,L-d);d+=st;s+=st;const p=[x0+dx*d/L,y0+dy*d/L];if(draw)cur.push(p);if(s>=(draw?on:off)-1e-6){s=0;if(draw&&cur.length>1)ribbon(cur,w,c,a);cur=[];draw=!draw;if(draw)cur=[p]}}}if(draw&&cur.length>1)ribbon(cur,w,c,a)}
 function drawLine(l){const len=trainLen(),st0=Math.max(.5,px(3)),live=elastic||l.S.some(q=>q.on);for(const back of[0,1]){const off=track(back),cuts=[];
-    for(const t of l.trains){const p=tseen(t);if((p.d<0)!==!!back)continue;const a=p.s,b=p.s-p.d*len,m=Z.line*.6+px(1.6);cuts.push([Math.min(a,b)-m,Math.max(a,b)+m])}
+    for(const t of l.trains){if(t.k!==back)continue;const p=tpos(t);const a=p.s,b=p.s-p.d*len,m=Z.line*.6+px(1.6);cuts.push([Math.min(a,b)-m,Math.max(a,b)+m])}
     for(const x of l.X)if(x.gap>.01)cuts.push([x.s-x.gap,x.s+x.gap]);cuts.sort((a,b)=>a[0]-b[0]);if(l.v0===undefined){l.v0=offMap(l,0)?-AFAR:0;l.v1=l.len+(offMap(l,l.m)?AFAR:0)}let s=l.v0;const E=l.v1;
     const run=(a,b)=>{if(b-a<Z.line*.3)return;if(live){if(!l.J){l.J=[];let j=5+3*((l.i*.37)%1);while(j<l.len){l.J.push(j);j+=11+9*((j*.618+l.i*.41)%1)}}for(const j0 of l.J){const j=j0+back*3.1;if(j>a+Z.line&&j<b-Z.line){const o=onTrack(l,j,off,q0);if(inView(o.x,o.y,1))shape(o.x,o.y,1,0,Z.line*.5*(l.thin||1),Z.line*.5*(l.thin||1),0,0,l.mk,1)}}}let P=[];for(let q=a;;){const o=onTrack(l,q,off,q0);P.push([o.x,o.y]);if(q>=b)break;let st=q<-14||q>l.len?12:st0;for(const x of l.X)if(x.live&&Math.abs(x.s-q)<Z.tW*8){st=Math.min(st,Z.tW*.7);break}q=Math.min(b,q+st)}if(P.length>1)ribbon(P,Z.line*(live?1:.62)*(l.thin||1),l.mk,live?1:.7)};
     for(const[a,b]of cuts){if(a>s)run(s,Math.min(a,E));s=Math.max(s,b);if(s>=E)break}if(s<E)run(s,E)}}
@@ -610,7 +623,7 @@ const DEAD=hex('#E0142C');
 function dot(p,r){const a=p.k0*TAU,c=Math.cos(a),q=Math.sin(a),v=.9+.24*((p.k0*7.13)%1);if(p.sick){disc(p.x,p.y,r*1.3,p.grp?p.grp.ink:INK.black);disc(p.x,p.y,r*.92,SICK)}else if(p.grp){disc(p.x,p.y,r*1.3,INK.black);disc(p.x,p.y,r*.95,p.grp.ink)}else if(p.slow){disc(p.x,p.y,r*1.25,INK.black);disc(p.x,p.y,r*.82,INK.light)}else shape(p.x,p.y,c,q,r*1.06*v,r*.96/v,-1,p.k0,INK.dot,.95)}
 const seatR=()=>Math.min(Z.dot,Z.tW*.165),DOTS=new Set(['in','fly','ride','gone','swim','off']);
 function drawPeople(){for(const p of people)if(!DOTS.has(p.st)&&!(p.st==='out'&&p.lw>0)&&inView(p.x,p.y,1))dot(p,Z.dot*p.r*(p.kid?.78:1));shapes()}
-function drawRiders(){const S=seatR();for(const t of trains)if(t.ghost&&t.away&&tseen(t).out)t.ghost.forEach((p,k)=>{if(!p)return;carSeat(t,k,p,sq);if(inView(sq.x,sq.y,1))dot({...p,x:sq.x,y:sq.y,grp:null},S*(.94+.12*p.r))});for(const p of people)if((p.st==='ride'||p.st==='off')&&inView(p.x,p.y,1))dot(p,p.bw?Math.max(S,Math.min(Z.dot,S*1.25))*p.r:S*(.94+.12*p.r));shapes()}
+function drawRiders(){const S=seatR();for(const t of trains)if(t.ghost)t.ghost.forEach((p,k)=>{if(!p)return;carSeat(t,k,p,sq);if(inView(sq.x,sq.y,1))dot({...p,x:sq.x,y:sq.y,grp:null},S*(.94+.12*p.r))});for(const p of people)if((p.st==='ride'||p.st==='off')&&inView(p.x,p.y,1))dot(p,p.bw?Math.max(S,Math.min(Z.dot,S*1.25))*p.r:S*(.94+.12*p.r));shapes()}
 /* ---------- drawing the disasters ---------- */
 const pDoom=DID==='flood'?null:prog(`in vec2 a;uniform vec2 half_;out vec2 w;void main(){w=cam.xy+a*half_;gl_Position=vec4(a.x,-a.y,0.,1.);}`,`in vec2 w;uniform highp sampler2D D;uniform float now,kind;
 float g(vec2 p){vec2 q=(p-vec2(${GX.toFixed(1)},${GY.toFixed(1)}))/${GS.toFixed(2)}-.5,f=fract(q);ivec2 i=ivec2(floor(q));
@@ -677,7 +690,7 @@ function draw(){sizes();gl.viewport(0,0,cv.width,cv.height);const hw=cv.width/2/
   for(const l of lines){l.mk=l.mk||tint(l.ink);drawLine(l)}mark();shapes(1);
   drawPeople();for(const[x,y,hot]of trouble)disc(x,y,px(hot?15+3*(boil&1):12),INK.red,hot?.5:.28);shapes();drawStations();
   /* cars are the same ink, laid on thicker. Whatever is underneath still shows a little */
-  const each=(m,g)=>{for(const t of trains)t.cars.forEach((c,k)=>{if(!inView(c.x,c.y,4))return;const a=.05*Math.sin(boil*2.1+k*2.6+t.u);shape(c.x,c.y,c.ux-c.uy*a,c.uy+c.ux*a,Z.tL/2,Z.tW/2,1,Z.tW*.2,m?t.lost?INK.wreck:t.dark||(t.dark=tint(t.l.ink.map(k=>k*.9))):INK.light,m?1:.55)});shapes(m)};each(1);
+  const each=(m,g)=>{for(const t of trains)t.cars.forEach((c,k)=>{if(!inView(c.x,c.y,4))return;const a=.05*Math.sin(boil*2.1+k*2.6+t.s*.6);shape(c.x,c.y,c.ux-c.uy*a,c.uy+c.ux*a,Z.tL/2,Z.tW/2,1,Z.tW*.2,m?t.lost?INK.wreck:t.dark||(t.dark=tint(t.l.ink.map(k=>k*.9))):INK.light,m?1:.55)});shapes(m)};each(1);
   for(const t of trains)for(const[k,g]of[[0,1],[CARS-1,-1]]){const c=t.cars[k],d=g*Z.tL*.415;shape(c.x+c.ux*d,c.y+c.uy*d,c.ux,c.uy,Z.tL*.026,Z.tW*.27,1,0,INK.light,.9)}shapes();drawRiders();
   if(evac)for(const e of crossings)if(!wet[e]&&flow[e]>1.2){at(e,eL[e]*.55,tmp);const u=px(1),y=tmp.y-px(17);disc(tmp.x,y,u*10,INK.red);shape(tmp.x,y-u*2,1,0,u*1.5,u*4,1,u,INK.light);disc(tmp.x,y+u*5,u*1.7,INK.light)}shapes();
   for(const f of fences)drawFence(f);if(evac&&front>-5)sea(1);if(evac)drawDoom();

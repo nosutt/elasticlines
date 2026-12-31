@@ -711,8 +711,10 @@ function drawCrab(k){const B=3.9*SZ,t=boil*.30,a=Math.atan2(k.uy,k.ux)+(k.side||
   fin(1.03,WET,0,.93);fin(1,KRK,1,1);for(const[g,x,y,ax]of claw){const p=W(x+Math.sin(ax)*.42,y-Math.cos(ax)*.42);stamp(p[0],p[1],a+g,B*.40,B*.46,0,KRK2,.6,.3)}stamps(1);
   const m=W(0,0);shape(m[0],m[1],c,s,B*1.42,B*1.10,5.2,0,WET,.96);stamps(0);shape(m[0],m[1],c,s,B*1.40,B*1.08,5.2,0,KRK,1);stamps(1);
   for(let i=0;i<10;i++){const p=W((hsh(i,3)-.5)*1.7,(hsh(i,4)-.4)*1.0),z=B*(.025+.05*hsh(i,5));stamp(p[0],p[1],i,z,z,1,KRK,.75,hsh(i,6))}stamps(1);
-  /* sunk black sockets, and narrow eyes that glare inward */
-  for(const g of[-1,1]){const p=W(g*.34,-.80);stamp(p[0],p[1],a-g*.45,B*.25,B*.17,1,INKK,.95,.2)}stamps(1);for(const g of[-1,1]){const p=W(g*.34,-.80);shape(p[0],p[1],Math.cos(a-g*.5),Math.sin(a-g*.5),B*.165,B*.062,0,0,GLOW,1)}shapes();for(const g of[-1,1]){const p=W(g*.34,-.80),e=W(g*.31,-.80);shape(p[0],p[1],Math.cos(a-g*.5),Math.sin(a-g*.5),B*.17,B*.066,0,0,BEAST.eye,1);shape(e[0],e[1],-s,c,B*.06,B*.022,0,0,INKK,1)}shapes(1)}
+  /* stubby stalks leaning outward, each with a wet black ball on the end */
+  const eye=g=>{const w=.03*Math.sin(t*1.9+g*1.4);return[[g*.27,-.78],[g*(.40+w),-1.0],[g*(.47+w),-1.13]]};
+  for(const g of[-1,1]){const P=eye(g).map(p=>W(...p));ribbon(P,B*.21,WET,.9)}ribbons();for(const g of[-1,1]){const P=eye(g).map(p=>W(...p));seedL=.3+g*.2;ribbon(P,B*.19,KRK,1);ribbon(P.slice(0,2),B*.15,DK,.6)}mark();seedL=q0;
+  for(const g of[-1,1]){const p=W(...eye(g)[2]);stamp(p[0],p[1],a+g,B*.165,B*.155,1,INK.black,1.4,.3+g*.1)}stamps(0);for(const g of[-1,1]){const e=eye(g)[2],p=W(e[0]-.045,e[1]-.05);shape(p[0],p[1],c,s,B*.034,B*.026,0,0,INK.light,.85)}shapes()}
 /* in the sea: half under, with rings running off it */
 function sunk(k){const w=k.wet||0;if(w<.03)return;const B=3.9*SZ;stamp(k.x,k.y,boil*.004,B*2.5,B*2.1,1,[.58,.78,.78],.66*w,.3);stamps(1,1)}
 function rings2(k){const w=k.wet||0;if(w<.03)return;const B=3.9*SZ,q0=seedL;for(let i=0;i<3;i++){const f=(boil*.022+i/3)%1,R=B*(1.5+1.7*f),P=[];for(let j=0;j<=26;j++){const a=i*2.1+j/26*4.6;P.push([k.x+Math.cos(a)*R*(1+.05*Math.sin(a*5+i)),k.y+Math.sin(a)*R*.86*(1+.05*Math.sin(a*4))])}seedL=i*.3+.1;ribbon(P,B*.10*(1-f*.5),WET,.75*w*(1-f)*Math.min(1,f*6))}ribbons();seedL=q0}

@@ -40,7 +40,7 @@ for F,ny in(('/home/claude/elasticlines/island/index.html',0),('/home/claude/nyc
     i=s.index("seedL=sd;ribbon(ringOf(m.x,m.y,R,44)");j=s.index("mark();seedL=q0;",i)+len("mark();seedL=q0;")
     s=s[:i]+"stamp(m.x,m.y,sd*6,Math.max(.3,R*f*1.05),Math.max(.3,R*f*1.05),1,m.t<2&&boil%4<2?[.96,.42,.26]:[.84,.22,.24],.85,sd+.4);stamps(1,1);"+s[j:]
     # burned and smashed ground: how old it is comes only from ground that really burned, so no bright line runs round it
-    R("void main(){vec2 r=vec2(nz(w/38.)","float age(vec2 p){vec2 q=(p-vec2(${GX.toFixed(1)},${GY.toFixed(1)}))/${GS.toFixed(2)}-.5,f=fract(q);ivec2 i=ivec2(floor(q));vec4 v=vec4(S(0,0),S(1,0),S(0,1),S(1,1)),k=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y)*step(-5.9,v)+1e-5;return dot(v,k)/dot(k,vec4(1.));}\nvoid main(){vec2 r=vec2(nz(w/38.)")
+    R("void main(){vec2 r=vec2(nz(w/38.)","float age(vec2 p){vec2 q=(p-vec2(${GX.toFixed(1)},${GY.toFixed(1)}))/${GS.toFixed(2)}-.5,f=fract(q);ivec2 i=ivec2(floor(q));vec4 v=vec4(S(0,0),S(1,0),S(0,1),S(1,1)),k=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y)*smoothstep(-2.5,-.5,v)+1e-5;return dot(v,k)/dot(k,vec4(1.));}\nvoid main(){vec2 r=vec2(nz(w/38.)")
     R("x=t+M*1.8+2.2;","x=t+M*1.8+2.2;t=age(w+r);")
     R("float x=t+3.+M*1.2,","float x=t+3.+M*1.2;t=age(w+r);float ")
     # a busy bridge is one colour all over, not edged in it

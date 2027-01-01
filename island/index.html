@@ -266,14 +266,14 @@ function openAt(l,at_,pin){const K2=l.knots,own=pin!==undefined?K2[pin]:null;let
   return{left:K2.slice(0,a+1),right:K2.slice(b),span:[...K2.slice(a+1,own?pin:at_),...(own&&own.gone||[]),...K2.slice(own?pin+1:at_,b)]}}
 
 /* ---------- where is land, where is water ---------- */
-const GS=1,GX=-24,GY=0,GW=148,GH=218,ground=new Uint8Array(GW*GH),room=new Uint8Array(GW*GH);
+const GS=1,GX=-56,GY=0,GW=212,GH=218,XA=GX+5,XB=GX+GW-5,ground=new Uint8Array(GW*GH),room=new Uint8Array(GW*GH);
 const gcell=(x,y)=>clamp((y-GY)/GS|0,0,GH-1)*GW+clamp((x-GX)/GS|0,0,GW-1),cxy=c=>[GX+(c%GW+.5)*GS,GY+((c/GW|0)+.5)*GS];
 MAP.land.forEach((g,k)=>{for(let t=0;t<g.t.length;t+=3){const[a,b,c]=[0,1,2].map(i=>g.p[g.t[t+i]]),x0=Math.max(0,(Math.min(a[0],b[0],c[0])-GX)|0),x1=Math.min(GW-1,Math.max(a[0],b[0],c[0])-GX+1|0),y0=Math.max(0,Math.min(a[1],b[1],c[1])|0),y1=Math.min(GH-1,Math.max(a[1],b[1],c[1])+1|0),A=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(!A)continue;for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const x=GX+i+.5,y=GY+j+.5,u=((b[0]-x)*(c[1]-y)-(c[0]-x)*(b[1]-y))/A,v=((c[0]-x)*(a[1]-y)-(a[0]-x)*(c[1]-y))/A;if(u>=-.001&&v>=-.001&&u+v<=1.001)ground[j*GW+i]=g.home?1:k+1}}});
 /* a fire across the land side: the cells that burn, how far each is from the city, and the clock each one flares and dies by */
 const BLAZE=(()=>{const B=LEVEL.block;if(!B||!B.neck||typeof DID==='undefined'||DID!=='fire')return null;const L=[];for(const P of B.neck){const X=P.map(p=>p[0]),Y=P.map(p=>p[1]);for(let y=Math.floor(Math.min(...Y));y<=Math.max(...Y);y++)for(let x=Math.floor(Math.min(...X));x<=Math.max(...X);x++){const c=gcell(x+.5,y+.5);let on=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y+.5)!==(P[j][1]>y+.5)&&x+.5<(P[j][0]-P[i][0])*(y+.5-P[i][1])/(P[j][1]-P[i][1])+P[i][0])on=!on;if(on&&ground[c])L.push(c)}}return new Set(L)})();
 const onLand=(x,y)=>ground[gcell(x,y)];   // 0 water, 1 island, 2 west shore, 3 east shore
 {let Q=[];for(let i=0;i<GW*GH;i++)if(ground[i])Q.push(i);else room[i]=9;for(let d=1;d<6;d++){const N=[];for(const c of Q)for(const o of[1,-1,GW,-GW]){const n=c+o;if(n>=0&&n<GW*GH&&room[n]===9){room[n]=d;N.push(n)}}Q=N}}
-const coast=[[],[]];for(let i=0;i<GW*GH;i++)if(room[i]===2){const[x,y]=cxy(i);if(x<-6||x>106||y<24||y>205)continue;let isl=0,main=0;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const g=onLand(x+a,y+b);if(g===1)isl=1;if(g>1)main=1}if(isl)coast[0].push([x,y]);if(main)coast[1].push([x,y])}
+const coast=[[],[]];for(let i=0;i<GW*GH;i++)if(room[i]===2){const[x,y]=cxy(i);if(x<XA||x>XB||y<3||y>214)continue;let isl=0,main=0;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const g=onLand(x+a,y+b);if(g===1)isl=1;if(g>1)main=1}if(isl)coast[0].push([x,y]);if(main)coast[1].push([x,y])}
 let ready=0;const hot=()=>ready&&evac&&HIGH,nearCoast=(k,x,y)=>{let b=1e9,r=null;const dry=typeof DID==='string'&&hot()&&coast[k].filter(p=>blue(p[0],p[1])<-3);for(const p of dry&&dry.length?dry:coast[k]){const d=(p[0]-x)**2+(p[1]-y)**2;if(d<b){b=d;r=p}}return r.slice()};
 const nearSea=(x,y)=>{let c=gcell(x,y);if(room[c]>1)return c;let b=1e9,k=c;for(let i=0;i<GW*GH;i++)if(room[i]>1){const[a,d]=cxy(i),m=(a-x)**2+(d-y)**2;if(m<b){b=m;k=i}}return k};
 const sG=new Float32Array(GW*GH),sF=new Int32Array(GW*GH),sD=new Uint8Array(GW*GH);
@@ -282,7 +282,7 @@ function sail(x0,y0,x1,y1){const a=nearSea(x0,y0),b=nearSea(x1,y1);sG.fill(1e9);
   let P=[];for(let c=b;c>=0;c=sF[c])P.push(cxy(c));P.reverse();if(P.length<2)P=[cxy(a),cxy(b)];return P}
 
 /* ---------- ferries and helicopters: each has a route you can shape ---------- */
-const craft=[],NP=36;
+const craft=[],NP=72;
 function resample(P,n){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const T2=L[L.length-1]||1,o=[];let j=0;for(let i=0;i<n;i++){const d=T2*i/(n-1);while(j<L.length-2&&L[j+1]<d)j++;const f=(d-L[j])/((L[j+1]-L[j])||1);o.push([P[j][0]+(P[j+1][0]-P[j][0])*f,P[j][1]+(P[j+1][1]-P[j][1])*f])}return o}
 function measure(P){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));P.L=L;P.len=L[L.length-1];return P}
 /* through its two ends and whatever bends you gave it */
@@ -301,7 +301,7 @@ function ahead(k,x,y){let b=1e9,r=null;for(const p of coast[k]){const d=blue(p[0
 function shove(v,dt){if(v.kind!=='boat'||!HIGH||!evac)return false;const f=front-DP(v.y)-6,s=DID==='waves'?evT-doom[gcell(v.x,v.y)]-6:-99;v.calm=Math.max(0,(v.calm||0)-dt);
   if(!(v.dr>0)){if(f<=0&&s<=0||v.calm>0)return false;v.dr=4.5}
   v.dr-=dt;v.v=0;const x0=v.x,y0=v.y;if(f>0)v.y+=FWD()*Math.min(f,13*dt);if(s>0)v.y-=FWD()*Math.min(s*.8,13*dt);
-  if(onLand(v.x,v.y)>1){for(let k=1;k<45;k++){const a=onLand(v.x+k,v.y)<2&&v.x+k<122,b=onLand(v.x-k,v.y)<2&&v.x-k>-22;if(a||b){v.x+=(a?1:-1)*Math.min(k,11*dt);break}}}
+  if(onLand(v.x,v.y)>1){for(let k=1;k<45;k++){const a=onLand(v.x+k,v.y)<2&&v.x+k<XB,b=onLand(v.x-k,v.y)<2&&v.x-k>XA;if(a||b){v.x+=(a?1:-1)*Math.min(k,11*dt);break}}}
   /* broadside on, rocking */
   turn(v,(v.ux<0?-1:1),FWD()*(.22+.35*Math.sin(evT*2.6+v.cap+x0)),Math.min(1,dt*3.2));if(v.st==='load')v.w=Math.max(v.w,.5);
   if(v.dr<=0){let A=v.A,B=v.B,ok=true;if(blue(...A)>-6||bad(NX[v.pick.node],NY[v.pick.node])){A=ahead(0,v.x,v.y);if(!A)ok=false}if(blue(...B)>-6){B=ahead(1,v.x,v.y);if(!B)ok=false}if(!ok){if(!v.riders.length||!B){v.dr=1.5;return true}A=v.A}v.A=A;v.B=B;v.via=[];lay(v);send(v,v.riders.length?'b':v.to);v.calm=3;redo=true}
@@ -356,7 +356,7 @@ function lose(p){p.bw=null;unmark(p);if(p.st==='wait'&&p.at)p.at.q--;p.at=null;p
 const BU=8.5,BV=4.6,gA=[0,0,.16,-.14],gp=(k,i,j)=>{const c=Math.cos(gA[k]),s=Math.sin(gA[k]);return[i*BU*c-j*BV*s,i*BU*s+j*BV*c]};
 function ashoreGrid(o){const k=o.k2=o.x<50?2:3,c=Math.cos(gA[k]),s=Math.sin(gA[k]),i0=Math.round((o.x*c+o.y*s)/BU),j0=Math.round((-o.x*s+o.y*c)/BV);let b=1e9;o.gi=i0;o.gj=j0;for(let i=-2;i<=2;i++)for(let j=-3;j<=3;j++){const[x,y]=gp(k,i0+i,j0+j);if(onLand(x,y)===k){const d=hyp(x-o.x,y-o.y);if(d<b){b=d;o.gi=i0+i;o.gj=j0+j}}}o.di=0;o.dj=1;o.ns=rnd()<.42?-1:1;o.go=rand(.25,.65);o.lx=(rnd()<.5?-1:1)*rand(.1,.6)}
 function roam(o,dt,v){const k=o.k2,w=k===2?-1:1;let[tx,ty]=gp(k,o.gi,o.gj);if(o.dj)tx+=o.lx;else ty+=o.lx;const dx=tx-o.x,dy=ty-o.y,m=hyp(dx,dy),go=v*dt;if(m>go+.03){o.x+=dx/m*go;o.y+=dy/m*go;return m}
-  o.x=tx;o.y=ty;const okk=(i,j)=>{const[x,y]=gp(k,i,j);return x<-22||x>122||y>214||onLand(x,y)===k};let di=0,dj=0;if(rnd()<o.go)di=w;else dj=o.ns;if(!okk(o.gi+di,o.gj+dj)){di=0;dj=o.ns;if(!okk(o.gi,o.gj+dj)){o.ns=-o.ns;dj=0;di=w}}o.di=di;o.dj=dj;o.gi+=di;o.gj+=dj}
+  o.x=tx;o.y=ty;const okk=(i,j)=>{const[x,y]=gp(k,i,j);return x<XA-1||x>XB+1||y>214||onLand(x,y)===k};let di=0,dj=0;if(rnd()<o.go)di=w;else dj=o.ns;if(!okk(o.gi+di,o.gj+dj)){di=0;dj=o.ns;if(!okk(o.gi,o.gj+dj)){o.ns=-o.ns;dj=0;di=w}}o.di=di;o.dj=dj;o.gi+=di;o.gj+=dj}
 function fillCity(){for(const t of trains){placeTrain(t);const n=Math.round(rand(8,13));for(let i=0;i<n;i++){const p=newP(0,0),c=[0,1,2,3][(i+trains.indexOf(t))%4];let k=c*SEATS;while(t.riders[k])k++;p.st='ride';p.t=t;p.k=k;p.n=0;p.hops=1+(rnd()*6|0);t.riders[k]=p;people.push(p)}}for(let i=0;i<46;i++){const e=streetE[rnd()*streetE.length|0],g={n:-1},sp=rand(.85,1.15),f=rnd();for(let k=0;k<3;k++){const p=newP(NX[ea[e]],NY[ea[e]]);p.g=g;p.sp=sp;p.side=k&1?1:-1;people.push(p);p.fresh=1;stroll(p,ea[e]);if(p.st==='walk')p.s=clamp(f*eL[p.e]+k*.9,0,eL[p.e])}}
   for(let i=0;i<46;i++){const e=streetE[rnd()*streetE.length|0],c={bus:i%12===0,v:0,w:0,tone:rnd(),x:0,y:0,ux:1,uy:0,sp:rand(.85,1.15),fresh:1,k:i%12===0?3:1,st:'go',path:[],pi:0};cars.push(c);c.e=e;c.d=rnd()<.5?1:0;c.s=rnd()*eL[e]}
   let n=K.people-people.length-cars.reduce((a,c)=>a+c.k,0);const big2=homes.filter(b=>b.k),plain=homes.filter(b=>!b.k),want={hospital:64,school:50,church:20};for(const b of big2){b.n=want[b.k];n-=b.n}const A=plain.reduce((a,b)=>a+b.a*(.6+b.shade),0);let used=0;for(const b of plain){b.n=Math.floor(n*b.a*(.6+b.shade)/A);used+=b.n}plain[0].n+=n-used;for(const b of homes){b.n0=b.n;for(let t=K.flood;t>0;t-=.5)if(fY(t)>(LEVEL.south?LEVEL.south-b.y1:b.y0)-1){b.hit=t;break}}goal0=K.people}
@@ -501,7 +501,7 @@ function runEvac(dt){evT+=dt;for(const b of homes){const lt=b.gone||b.n<=0?b.y1+
     }
   feel(dt);piers(dt);giveUp(dt);towing(dt);coach(dt);
   if((evT*3|0)!==((evT-dt)*3|0)){for(const p of people)if(deadly(p.x,p.y)&&p.st!=='out'&&p.st!=='gone'&&p.st!=='swim'&&p.st!=='ride'&&p.st!=='fly'&&p.st!=='home')lose(p);for(const c of cars)if(deadly(c.x,c.y)&&c.st!=='out'&&c.st!=='lost'){if(c.st!=='wreck'){lost+=c.k;for(let k=0;k<c.k;k++){const p=newP(c.x+rand(-.8,.8),c.y+rand(-.8,.8));p.st='swim';p.w=rand(4,10);people.push(p)}}c.st='lost';c.v=0}
-    for(let i=people.length;i--;){const p=people[i];if(p.st==='gone'||p.st==='out'&&(p.x<-21||p.x>121||p.y>213)){people[i]=people[people.length-1];people.pop()}}for(let i=cars.length;i--;)if(cars[i].st==='out'&&(cars[i].x<-21||cars[i].x>121||cars[i].y>213))cars.splice(i,1)}}
+    for(let i=people.length;i--;){const p=people[i];if(p.st==='gone'||p.st==='out'&&(p.x<XA||p.x>XB||p.y>213)){people[i]=people[people.length-1];people.pop()}}for(let i=cars.length;i--;)if(cars[i].st==='out'&&(cars[i].x<XA||cars[i].x>XB||cars[i].y>213))cars.splice(i,1)}}
 /* a pier with too many people can't load. Left alone, they rush the boat and it goes down */
 function piers(dt){trouble.length=0;for(const v of craft){if(v.st==='sink'){if(v.w<0){craft.splice(craft.indexOf(v),1);redo=true;if(sel===v)sel=null;for(const p of people)if(p.st==='wait'&&p.at.board&&p.at.node===v.pick.node&&!craft.some(c=>c.pick.node===p.at.node)){p.at=null;p.walks=1;p.st='mill';p.w=rand(0,1)}return}continue}
     let q=0;for(const p of people)if(p.st==='wait'&&!p.ord&&p.at.board&&p.at.node===v.pick.node)q++;const k=v.kind==='heli'?.8:1,here=v.st==='load'&&v.to==='a';v.full=q>K.pier*k;if(v.full){trouble.push([NX[v.pick.node],NY[v.pick.node],q>K.rush*k]);if(here&&!v.told){v.told=1;say(v.kind==='boat'?'Too many people at a ferry. Move its pickup.':'Too many people at a helicopter. Move its pickup.',4)}}else v.told=0;
@@ -814,6 +814,7 @@ function pools(){pooled=1;const R=4,w=Math.round(PB[2]*R),h=Math.round(PB[3]*R),
 const WALL=(()=>{const B=LEVEL.block;if(!B||BLAZE)return{draw(){}};const p=prog('in vec2 a;uniform vec4 box;out vec2 t;void main(){t=a;gl_Position=P(mix(box.xy,box.zw,a));}','in vec2 t;uniform sampler2D T;void main(){O=vec4(texture(T,t).rgb,1.);}',['a']),v=vao(()=>{gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)});let T=null;const im=new Image();
  im.onload=()=>{T=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,T);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0)};im.src=B.img;
  return{get ok(){return!!T},draw(){if(!T)return;const u=use(p);gl.uniform4f(u.box,...B.box);gl.uniform1i(u.T,3);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,T);MULT();gl.bindVertexArray(v);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);OVER();gl.activeTexture(gl.TEXTURE0)}}})();
+function hull(v){const L=Z[v.kind]*hs(v)/2,up=lift(v);if(v.kind==='boat'){if(v.v>1)for(const g of[-1,1])ribbon([[v.x-v.ux*L*1.05-v.uy*L*.3*g,v.y-v.uy*L*1.05+v.ux*L*.3*g],[v.x-v.ux*L*1.9-v.uy*L*.7*g,v.y-v.uy*L*1.9+v.ux*L*.7*g]],px(1.3),INK.light,.8);ribbons()}else{shapes()}body(v,v.x,v.y,v.ux,v.uy,v.st==='sink'?clamp(v.w/2,0,1):1);shapes(1);const S=Math.min(Z.dot*1.05,Z[v.kind]*.068*(hs(v)/v.big+.12))*v.big;for(const p of v.riders)dot(p,p.bw?Math.max(S,Z.dot*.9):S)}
 function draw(){if(!pooled){const t0=performance.now();pools();window.POOLMS=performance.now()-t0}sizes();gl.viewport(0,0,cv.width,cv.height);const hw=cv.width/2/scale,hh=cv.height/2/scale,q=shake*shake*px(7);jx=(q?Math.sin(boil*2.7)*q:0)+Math.round(cam.x*scale)/scale-cam.x;jy=(q?Math.cos(boil*3.9)*q:0)+Math.round(cam.y*scale)/scale-cam.y;{const v=1/(leanC-leanK),D=1+leanK*v;view=[cam.x-hw*D,cam.y-hh*v,cam.x+hw*D,cam.y+hh/(leanC+leanK)]}gl.enable(gl.BLEND);gl.disable(gl.DEPTH_TEST);OVER();if(GLOBE.full){if(GLOBE.ok===false)return;GLOBE.paint();paper();gl.blendFunc(gl.DST_COLOR,gl.ZERO);const u=use(pVig);gl.uniform1f(u.red,0);gl.uniform1f(u.storm,0);gl.bindVertexArray(vFull);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);OVER();return}
   const storm=evac?clamp(evT/40,0,1)*.65+clamp((K.flood+20-left)/60,0,1)*.35:0;
   const sea=m=>{const u=use(pSea);gl.uniform2f(u.half_,hw,hh);gl.uniform2f;gl.uniform1f(u.mode,m);gl.uniform1f(u.storm,storm);gl.uniform1f(u.front,front);gl.uniform4f(u.cam,cam.x+jx,cam.y+jy,1,1);gl.bindVertexArray(vFull);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};sea(0);
@@ -827,6 +828,7 @@ function draw(){if(!pooled){const t0=performance.now();pools();window.POOLMS=per
   for(const b of blocks){if(!b.o)b.o=b.p.concat([b.p[0]]);if(b.or===undefined){let a=0;for(let i=0,o=b.o;i<o.length-1;i++)a+=o[i][0]*o[i+1][1]-o[i+1][0]*o[i][1];b.or=a>0?1:-1}if(inView(b.c[0],b.c[1],9))ribbon(b.o,px(6),INK.pool,.5*b.or)}mark(3);stains();
   for(let e=0;e<ne;e++)if(ety[e]===2)ribbon(eP[e],eh[e]*1.25,INK.road,.6);
   
+  ribbons();for(const v of craft){v.low=v.kind==='boat'&&!(evac&&HIGH&&blue(v.x,v.y)>-9);if(v.low)hull(v)}shapes();
   for(const e of crossings)if(ety[e]===3){span(e)}ribbons();
   for(const e of crossings)if(ety[e]===4)for(const n of[ea[e],eb[e]]){at(e,n===ea[e]?.6:eL[e]-.6,tmp);shape(tmp.x,tmp.y,tmp.ux,tmp.uy,px(3),eh[e]*1.25,1,px(2),INK.lane)}
   for(const b of blocks)if(b.k&&b.k!=='park')sign(b);shapes();
@@ -842,7 +844,7 @@ function draw(){if(!pooled){const t0=performance.now();pools();window.POOLMS=per
   if(drawing&&drawing.length>1){ribbon(tool==='circle'?curve(drawing):drawing,px(4),tool==='close'?INK.black:tool==='nocars'?INK.bus:tool==='nowalk'?INK.heli:tool==='circle'?nextInk():INK.gate,tool==='circle'?.95:.6);ribbons()}
   clocks();rings();drawGroups();if(pull&&pull.moved&&!pull.snap){disc(pull.x,pull.y,px(7),INK.black);disc(pull.x,pull.y,px(4.6),pull.l.ink);shapes()}
   drawRoutes();
-  for(const v of craft){const L=Z[v.kind]*hs(v)/2,up=lift(v);if(v.kind==='boat'){if(v.v>1)for(const g of[-1,1])ribbon([[v.x-v.ux*L*1.05-v.uy*L*.3*g,v.y-v.uy*L*1.05+v.ux*L*.3*g],[v.x-v.ux*L*1.9-v.uy*L*.7*g,v.y-v.uy*L*1.9+v.ux*L*.7*g]],px(1.3),INK.light,.8);ribbons()}else{shapes()}body(v,v.x,v.y,v.ux,v.uy,v.st==='sink'?clamp(v.w/2,0,1):1);shapes(1);const S=Math.min(Z.dot*1.05,Z[v.kind]*.068*(hs(v)/v.big+.12))*v.big;for(const p of v.riders)dot(p,p.bw?Math.max(S,Z.dot*.9):S)}for(const p of people)if(p.st==='out'&&p.lw>0)dot(p,Z.dot*.95);shapes()
+  for(const v of craft)if(!v.low)hull(v);for(const p of people)if(p.st==='out'&&p.lw>0)dot(p,Z.dot*.95);shapes()
   if(evac)drawDis();DIAL.paint();
   GLOBE.paint();paper();gl.blendFunc(gl.DST_COLOR,gl.ZERO);const u=use(pVig);gl.uniform1f(u.red,evac?alarm*(.55+.45*Math.sin(boil*.9)):0);gl.uniform1f(u.storm,storm);gl.bindVertexArray(vFull);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);OVER()}
 
@@ -876,9 +878,9 @@ function unhold(e){const h=held,v=h.v;held=null;sel=null;if(h.moved){[v.A,v.B,v.
 function carry(e){if(held.circ&&curls(held,...world(e)))return unhold(e);const[x,y]=world(e),h=held,v=h.v;if(!h.moved){if(hyp(x-h.x0,y-h.y0)<px(6))return;h.moved=true;if(h.part==='craft')h.part='a';if(h.part==='line'){/* bend here */const t=h.i;let k=0;for(const q of v.via){let b=1e9,bi=0;v.path.forEach((p,i)=>{const d=hyp(p[0]-q[0],p[1]-q[1]);if(d<b){b=d;bi=i}});if(bi<t)k++}if(v.via.length>=3){v.via.splice(Math.min(k,2),1);k=Math.min(k,2)}v.via.splice(k,0,[x,y]);h.part='via';h.i=k}}
   if(h.part==='a')v.A=v.kind==='boat'?nearCoast(0,x,y):[NX[nearNode(x,y)],NY[nearNode(x,y)]];
   else if(h.part==='b')v.B=v.kind==='boat'?nearCoast(1,x,y):landing(x,y);
-  else if(h.part==='via'&&v.kind==='boat'&&blue(x,y)>-3)say('The water is pushing too hard there.',2);else if(h.part==='via')v.via[h.i]=v.kind==='boat'?cxy(nearSea(x,y)):[clamp(x,-14,114),clamp(y,4,200)];
+  else if(h.part==='via'&&v.kind==='boat'&&blue(x,y)>-3)say('The water is pushing too hard there.',2);else if(h.part==='via')v.via[h.i]=v.kind==='boat'?cxy(nearSea(x,y)):[clamp(x,XA+4,XB-4),clamp(y,4,210)];
   const now=performance.now();if(!h.t||now-h.t>45){h.t=now;v.path=routeOf(v,[v.A,...v.via,v.B])}dirty=true}
-const landing=(x,y)=>{x=clamp(x,-14,114);y=clamp(y,40,190);if(onLand(x,y)>1)return[x,y];let b=1e9,r=[x,y];for(let i=0;i<GW*GH;i+=2)if(ground[i]>1){const[a,d]=cxy(i);if(a<-14||a>114||d>190)continue;const m=(a-x)**2+(d-y)**2;if(m<b){b=m;r=[a,d]}}return r};
+const landing=(x,y)=>{x=clamp(x,XA+4,XB-4);y=clamp(y,6,208);if(onLand(x,y)>1)return[x,y];let b=1e9,r=[x,y];for(let i=0;i<GW*GH;i+=2)if(ground[i]>1){const[a,d]=cxy(i);if(a<XA+4||a>XB-4||d>208)continue;const m=(a-x)**2+(d-y)**2;if(m<b){b=m;r=[a,d]}}return r};
 function letGo(){const h=held,v=h.v;held=null;if(!h.moved)return;const old=v.pick.node;
   /* a bend pulled back straight goes away */
   if(h.part==='via'){const p=v.via[h.i],R=v.via.slice();R.splice(h.i,1);const q=routeOf(v,[v.A,...R,v.B]);let b=1e9;for(const s of q)b=Math.min(b,hyp(s[0]-p[0],s[1]-p[1]));if(b<1.7)v.via=R}

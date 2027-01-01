@@ -18,3 +18,10 @@ s=s[:i]+"  for(const v of craft)if(!v.low)hull(v);"+s[j:]
 R("\nfunction draw(){","\nfunction hull(v){"+L.rstrip()[b:]+"\nfunction draw(){")
 R("  for(const e of crossings)if(ety[e]===3){span(e)}ribbons();","  ribbons();for(const v of craft){v.low=v.kind==='boat'&&!(evac&&HIGH&&blue(v.x,v.y)>-9);if(v.low)hull(v)}shapes();\n  for(const e of crossings)if(ety[e]===3){span(e)}ribbons();")
 open(F,'w').write(s);print('boats')
+# New York: the boats go under there too
+F='/home/claude/nyc2/out/index.html';s=open(F).read()
+i=s.index("  for(const v of craft){const L=Z[v.kind]*hs(v)/2,up=lift(v);");j=s.index("for(const p of people)if(p.st==='out'&&p.lw>0)dot(p,Z.dot*.95);shapes()",i);L=s[i:j];b=L.index('{')+1;assert L.rstrip().endswith('}')
+s=s[:i]+"  for(const v of craft)if(!v.low)hull(v);"+s[j:]
+R("\nfunction draw(){","\nfunction hull(v){"+L.rstrip()[b:]+"\nfunction draw(){")
+R("ribbons();bake('decks',","ribbons();for(const v of craft){v.low=v.kind==='boat'&&!(evac&&HIGH&&blue(v.x,v.y)>-9);if(v.low)hull(v)}shapes();bake('decks',")
+open(F,'w').write(s);print('boats ny')

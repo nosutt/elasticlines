@@ -70,8 +70,37 @@ R3("D=dict(land=[pl(isles[0][0],1),pl(west),pl(east)]+[pl(i,1) for i,_ in isles[
 R3(";assert (west if b[0]<50 else east).contains(Point(b)),n","");i=ms.index("js=json.dumps(D");ms=ms[:i]+"return D\n"
 exec(ms.replace('def make(','def dmake('),maps.__dict__)
 rim=lambda T:[dict(p=np.round(np.array(c.coords)[:-1],2).tolist(),h=h) for q in geoms(T) if q.area>60 for h,c in [(0,q.exterior)]+[(1,i) for i in q.interiors]]
+def hop(p,g):
+    """his rule: a small island that a bridge reaches is part of the city, and gets its own bridge on to the far shore"""
+    home,D,S=p['home'],p['D'],p['safe'];fr=box(-26,-16,130,232);U=g['bridges'];T=[l['p'] for l in g['lines']];end=lambda u:Point(u['l'].coords[1]);I=[]
+    for u in U:
+        q=min(S,key=lambda z:z.distance(end(u)))
+        if 150<q.area<1000 and fr.contains(q) and not any(q is z for z in I):I.append(q)
+    S=[q for q in S if not any(q is z for z in I)];got=[];out=[];fly=lambda c:[LineString(c[1:3])]
+    for q in I:
+        mine=[u for u in U if q.distance(end(u))<1];C=[];wet=fr.difference(unary_union([home,D]+I+S))
+        for t in np.arange(0,q.exterior.length,1.2):
+            a=q.exterior.interpolate(t)
+            for m in S:
+                if m.area<400:continue
+                for b in [m.exterior.interpolate(m.exterior.project(a))]+[Point(a.x+72*math.cos(w),a.y+72*math.sin(w)) for w in np.linspace(0,6.283,36,endpoint=False)]:
+                    l=LineString([a,b])
+                    if not l.intersects(m):continue
+                    k=l.intersection(m.exterior);k=min((z for z in getattr(k,'geoms',[k]) if z.geom_type=='Point'),key=a.distance,default=None)
+                    if k is None:continue
+                    l=LineString([a,k]);n=l.length
+                    far=not(n<46 and -6<k.x<106 and 18<k.y<204)
+                    if not 4<n<68 or not -12<k.x<116 or not -14<k.y<210 or l.intersection(wet).length<n-1.2 or min(l.distance(z) for z in T)<4 or min(l.distance(u['l']) for u in U+out)<9 or not D.is_empty and D.distance(k)<9:continue
+                    C.append((n-.35*min(a.distance(end(u)) for u in mine)+60*far,l))
+        C.sort(key=lambda z:z[0]);new=[]
+        for _,l in C:
+            if len(new)==len(mine):break
+            if all(l.distance(z['l'])>14 for z in new):new.append(dict(k='bridge',l=l))
+        if not new:raise Exception('an island with no way on')
+        got.append((q,mine));out+=new
+    return got,out
 def export(r,p,g,tilt):
-    home,D,S=p['home'],p['D'],p['safe'];rng=random.Random(9);c=home.centroid;d=(-math.sin(tilt),math.cos(tilt));n=(d[1],-d[0]);L=[]
+    home,D,S=p['home'],p['D'],p['safe'];got,more=hop(p,g);isle=[q for q,_ in got];S=[q for q in S if not any(q is z for z in isle)];city=unary_union([home]+isle);over=[u for _,m in got for u in m];rng=random.Random(9);c=home.centroid;d=(-math.sin(tilt),math.cos(tilt));n=(d[1],-d[0]);L=[]
     for k in range(-14,15):
         u=k*8.1+rng.uniform(-.6,.6);L.append(LineString([(c.x+n[0]*u+d[0]*v+.5*math.sin(v*.06+k),c.y+n[1]*u+d[1]*v) for v in np.arange(-120,121,3)]));v=k*7.0+rng.uniform(-.6,.6);L.append(LineString([(c.x+d[0]*v+n[0]*q,c.y+d[1]*v+n[1]*q) for q in(-110,110)]))
     ST={f'S{i}':(round(q.x,2),round(q.y,2)) for i,q,_ in g['ST']};use={};LN=[];keep=set(i for l in g['lines'] for i in l['s']);ST={k:v for k,v in ST.items() if int(k[1:]) in keep}
@@ -82,18 +111,36 @@ def export(r,p,g,tilt):
             t=np.subtract(pts[j+2],pts[j]);t=t/(np.linalg.norm(t) or 1);o=use.get(i,0);use[i]=o+1;tot=sum(i in z['s'] for z in g['lines']);w=(o-(tot-1)/2)*1.8;P.append((f'S{i}',round(-t[1]*w if abs(t[1])>=abs(t[0]) else 0,2),round(w if abs(t[1])<abs(t[0]) else 0,2)))
         LN.append((nm,col,P))
     cr=[];seen=set()
-    for u in g['bridges']+g['tunnels']:
+    for u in [u for u in g['bridges'] if not any(u is z for z in over)]+more+g['tunnels']:
         a,b=map(np.array,u['l'].coords);v=(b-a)/np.linalg.norm(b-a);e=b+v*5;w='Tunnel' if u['k']=='tunnel' else 'Bridge';nm=('Long ' if u['l'].length>24 else 'Short ')+w
         if nm in seen:nm=('Old ' if 'Old '+w not in seen else 'New ')+w
         seen.add(nm);cr.append((nm,4 if w=='Tunnel' else 3,tuple(a),tuple(e)))
     y0,y1=home.bounds[1],home.bounds[3];spot=lambda f:(lambda q:(q.x,q.y))(max(geoms(home.intersection(box(-99,y0+(y1-y0)*f-4,199,y0+(y1-y0)*f+4))),key=lambda q:q.area).representative_point())
-    tot=p['tot'];LAND=lambda pl:[pl(home,1)]+[pl(q.simplify(.1),1) for q in geoms(D.buffer(.12).intersection(tot))]+[pl(q.simplify(.1)) for z in S for q in geoms(z.buffer(.12).intersection(tot)) if q.area>50]+[pl(Polygon([(x,y),(x+9,y),(x+9,y+9),(x,y+9)])) for x,y in((-600,700),(600,-500))]
-    maps.LAND=LAND;M=maps.dmake('x',[(home,L)],None and 0 or Polygon([(900,900),(901,900),(901,901)]),Polygon([(900,900),(901,900),(901,901)]),cr,[],ST,LN,[('hospital',spot(.45)),('school',spot(.25)),('church',spot(.7)),('school',spot(.85))],[spot(.1),spot(.58)],seed=5)
+    tot=p['tot'];LAND=lambda pl:[pl(home,1)]+[pl(q,1) for q in isle]+[pl(q.simplify(.1),1) for q in geoms(D.buffer(.12).intersection(tot))]+[pl(q.simplify(.1)) for z in S for q in geoms(z.buffer(.12).intersection(tot)) if q.area>50]+[pl(Polygon([(x,y),(x+9,y),(x+9,y+9),(x,y+9)])) for x,y in((-600,700),(600,-500))]
+    maps.LAND=LAND;LK=[('Island Bridge'if i==0 else 'Little Bridge',tuple(u['l'].coords[0]),tuple(u['l'].coords[1])) for i,u in enumerate(over)];IS=[(home,L)]
+    for q in isle:
+        w=random.Random(3);z=q.minimum_rotated_rectangle;e=np.array(z.exterior.coords);v=e[1]-e[0] if np.linalg.norm(e[1]-e[0])>np.linalg.norm(e[2]-e[1]) else e[2]-e[1];v=v/np.linalg.norm(v);n2=np.array([-v[1],v[0]]);c0=np.array(q.centroid.coords[0]);IS.append((q,[LineString([c0+v*(k*7.4+w.uniform(-.5,.5))+n2*t for t in(-90,90)]) for k in range(-9,10)]+[LineString([c0+n2*(k*7.2+w.uniform(-.5,.5))+v*t for t in(-90,90)]) for k in range(-9,10)]))
+    M=maps.dmake('x',IS,None and 0 or Polygon([(900,900),(901,900),(901,901)]),Polygon([(900,900),(901,900),(901,901)]),cr,LK,ST,LN,[('hospital',spot(.45)),('school',spot(.25)),('church',spot(.7)),('school',spot(.85))],[spot(.1),spot(.58)],seed=5)
     M['shore']=rim(tot.simplify(.08));M['land']=[dict(l,p=np.round(l['p'],2).tolist()) for l in M['land']]
     if len(M['blocks'])<26:raise Exception('few blocks')
     craft=[['boat',[round(x,1) for x in f['l'].coords[0]],[round(x,1) for x in f['l'].coords[1]],round(.13+.37*i%1,2)] for i,f in enumerate(g['ferries'])]+[['heli',[round(c['q'].x,1),round(c['q'].y,1)],[round(c['n'].x,1),round(c['n'].y,1)],.4+.3*i] for i,c in enumerate(g['choppers'])]
+    safe=[q for q in S if q.area>300];wet=box(-26,-16,130,232).difference(unary_union([city,D]+p['safe']));roads=[LineString([a,b]) for _,_,a,b in cr]+[LineString(k[1:]) for k in LK]
+    for c in craft:
+        if not isle or min(q.distance(Point(c[2])) for q in isle)>1:continue
+        a=Point(c[1]);B=[]
+        others=[LineString(z[1:3]) for z in craft if z is not c]
+        for q in safe:
+            pts=[q.exterior.interpolate(t) for t in np.arange(0,q.exterior.length,2)] if c[0]=='boat' else [Point(a.x+u*math.cos(w),a.y+u*math.sin(w)) for u in range(26,80,6) for w in np.linspace(0,6.28,30)]
+            for b in pts:
+                l=LineString([a,b])
+                if not -2<b.x<102 or not 26<b.y<196 or l.length<8 or c[0]=='heli' and not q.buffer(-4).contains(b) or c[0]=='boat' and l.intersection(wet).length<l.length-1.5:continue
+                if min(l.distance(z) for z in roads)<3 and c[0]=='boat' or min(b.distance(Point(z.coords[1])) for z in others)<9:continue
+                B.append((l.length+25*sum(l.crosses(z) for z in others),b))
+        if not B:raise Exception('a boat has nowhere to land')
+        b=min(B,key=lambda z:z[0])[1];c[2]=[round(b.x,1),round(b.y,1)]
+    if len(cr)<2:raise Exception('needs two bridges out')
     w=rg.search([(r['lat'],r['lon'])],mode=1)[0];ctry=CN.get(w['cc'],{}).get('name',w['cc']);st=w['admin1'] if w['cc'] in('US','CA','AU','GB') and w['admin1'] else ctry;km=math.hypot((float(w['lat'])-r['lat'])*110.6,(float(w['lon'])-r['lon'])*111.3*math.cos(math.radians(r['lat'])))
-    return dict(map=M,craft=craft,home=[round(x,1) for x in home.bounds],near=[w['name'],st,ctry,round(km)],n=dict(g['n'],ferries=len(g['ferries'])),lat=round(r['lat'],3),lon=round(r['lon'],3),kind=r['kind'],shores=len(r['shores']),km=r['km'],stretch=round(p['sx'],2),join=not D.is_empty,south=p['south'])
+    return dict(map=M,craft=craft,home=[round(x,1) for x in home.bounds],near=[w['name'],st,ctry,round(km)],n=dict(g['n'],ferries=len(g['ferries'])),lat=round(r['lat'],3),lon=round(r['lon'],3),kind=r['kind'],shores=len(r['shores']),km=r['km'],stretch=round(p['sx'],2),isles=[[round(x,1) for x in unary_union([q]+[u['l'] for u in more]).bounds] for q in isle],out=len(cr),join=not D.is_empty,south=p['south'])
 if __name__=='__main__':
     K=pickle.load(open('keep.pkl','rb'));random.seed(int(sys.argv[1]));N=int(sys.argv[2]);by={}
     for r in K:

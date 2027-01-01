@@ -47,7 +47,7 @@ def prepare(r):
     P=big_vec(L,70);hp=unary_union(big_vec(Hm,200)).buffer(.5);tot=unary_union(P);home=max(geoms(hp.intersection(tot)),key=lambda q:q.area);D=unary_union(big_vec(Dm,60)).buffer(.7).intersection(tot).difference(home) if Dm.sum()>=200 else Polygon()
     a,b,c,d=home.bounds;sy=min(1,126/(d-b));sx=min(max(3500/(home.area*sy),.85),1.45,70/(c-a),sy*1.65);T=[sx,0,0,sy,52-sx*(a+c)/2,max(38,97-sy*(d-b)/2)-sy*b];f=lambda g:AF.affine_transform(g,T)
     home=f(home).buffer(-.8).buffer(1.6).buffer(-.8);home=max(geoms(home),key=lambda q:q.area);tot=f(tot).union(home);D=unary_union([z for z in geoms(f(D).difference(home)) if z.area>25]);S=[q for q in geoms(tot.difference(home.union(D))) if q.area>60]
-    return dict(home=home,D=D,safe=S,tot=tot,sx=sx/sy,south=south)
+    return dict(home=home,D=D,safe=S,tot=tot,sx=sx/sy,south=south,T=[float(x) for x in T])
 COL=[('Red','#C81E35'),('Blue','#1D56A5'),('Yellow','#DDA71A'),('Green','#0C8A4C')]
 def level(r,secs=14):
     import time

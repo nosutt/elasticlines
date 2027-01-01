@@ -140,9 +140,10 @@ def roadblock(home,D,land,south,seed,snow=0):
         if free((x,y),.1) and rng.random()<.8:put(Point(x,y).buffer(.40),[.30,.40,.22],1.2,.25,.4,.2)
     return C,bb,len(used)
 
-def pick(d):
+FLAT={'2026-12-31'}   # river plain: no mountains there, so the army
+def pick(d,k=''):
     """his rules: fire gets a live fire, the kraken gets the army. Water does not come over a mountain, and a virus gets a quarantine line"""
-    return None if d=='fire' else roadblock if d in('kraken','flood','waves','virus') else mountains
+    return None if d=='fire' else roadblock if d in('kraken','flood','waves','virus') or k in FLAT else mountains
 SAY={None:'The land side is on fire.',roadblock:'The army has closed the land side.',mountains:'Mountains close off the land side.'}
 def neck(home,D,land):
     """where a live fire burns, when that is what stands in the way"""
@@ -156,9 +157,9 @@ if __name__=='__main__':
     for k,d,m in days():
         p=prepare(F[k])
         if p['D'].is_empty:continue
-        f=pick(d['d']);L=d['level'];L['block']=dict(kind={None:'fire',roadblock:'army',mountains:'mountains'}[f],neck=neck(p['home'],p['D'],p['tot']))
+        f=pick(d['d'],k);L=d['level'];L['block']=dict(kind={None:'fire',roadblock:'army',mountains:'mountains'}[f],neck=neck(p['home'],p['D'],p['tot']))
         if f:C,bb,n=f(p['home'],p['D'],p['tot'],p['south'],3,**({'hue':'cold'} if f is mountains and abs(d['lat'])>48 else {}));L['block'].update(save(C,bb,k+'-block.webp'))
         h=L['help']
-        for z in SAY.values():h=h.replace(' '+z,'')
+        for z in SAY.values():h=h.replace(' '+z,'').replace(' The danger in a flood comes from where it joins the land.','')
         L['help']=h.replace('and two bridges.','and two bridges. '+SAY[f],1);o='/home/claude/elasticlines/island/daily/'+k+'.js';t=open(o).read();i=len('window.DAILY=');_,j=json.JSONDecoder().raw_decode(t[i:]);open(o,'w').write(t[:i]+json.dumps(d,ensure_ascii=False,separators=(',',':'))+t[i+j:]);print(k,d['d'],L['short'],L['block']['kind'])
     t=open('/home/claude/elasticlines/island/sandyhook.js').read();m=json.loads(t[t.index('=')+1:].rstrip().rstrip(';'));land=Polygon(m['land'][0]['p']).buffer(0);y=max(q[1] for b in m['blocks'] for q in b['p'])+2.6;city=land.intersection(box(-99,-99,199,y));city=max(getattr(city,'geoms',[city]),key=lambda q:q.area);D=land.intersection(box(-99,y,199,y+34));C,bb,n=roadblock(city,D,land,True,3);json.dump(dict(save(C,bb,'sandyhook-block.webp'),kind='army',neck=neck(city,D,land)),open('/home/claude/isl/hook_block.json','w'))

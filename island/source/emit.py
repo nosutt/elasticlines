@@ -8,7 +8,7 @@ def entry(m,d,tune=(2,225,8,1)):
     trains,fl,cap,sp=tune
     nm,st,c,km=m['near'];far=km>60;where=(f'on the coast of {st}' if far else f'near {nm}, {st}') if st!=c else (f'on the coast of {c}' if far else f'near {nm}, {c}');short=(st if far else f'{nm}, {st}');short=short if len(short)<=26 else (c if far else nm)
     a,b,x,y=m['home'];S=round(b+y,1);up=m['south'];side='south' if up else 'north';w=WHAT[m['kind']]
-    L=dict(name='Daily',short=short,place=f'{w} {where}',data='',sea=f'The sea is coming from the {side}.',over=f'The water is over the {side} end.',leave='Everyone has to leave now.',go='Get everyone across the water.',drop=['across the water']*3+[0],flood=fl,real=1,f=[round(b-3,1),round((y-b)*.99*sp,1)],people=900,each=60,trains=trains,cap=cap,view=[round((a+x)/2,1),round((b+y)/2+8,1),1.15],craft=m['craft'],
+    L=dict(name='Daily',title=([st,c] if st!=c else [c]) if far else [nm,st],short=short,place=f'{w} {where}',data='',sea=f'The sea is coming from the {side}.',over=f'The water is over the {side} end.',leave='Everyone has to leave now.',go='Get everyone across the water.',drop=['across the water']*3+[0],flood=fl,real=1,f=[round(b-3,1),round((y-b)*.99*sp,1)],people=900,each=60,trains=trains,cap=cap,view=[round((a+x)/2,1),round((b+y)/2+8,1),1.15],craft=m['craft'],
       help=f"<p>A real place: {w} {where}. The land and water are real. The streets, trains, bridges and ferries are ours.</p><p><b>Ways out.</b> Three ferries, two helicopters, one train line and two bridges.{' The danger in a flood comes from where it joins the land.' if m['join'] else ''}</p><p><b>Daily puzzle.</b> Everyone gets this same map and disaster today. Play as often as you like. Your best score counts.</p>")
     if up:L['south']=S
     return 'window.DAILY='+json.dumps(dict(d=d,lat=m['lat'],lon=m['lon'],level=L),ensure_ascii=False,separators=(',',':'))+';\nconst MAP='+json.dumps(m['map'],separators=(',',':'))+';\n'
@@ -16,4 +16,4 @@ if __name__=='__main__':
     P=[m for m in pickle.load(open(sys.argv[1],'rb')) if m['near'][2] not in SKIP];d0=datetime.date.fromisoformat(sys.argv[2]);n=min(int(sys.argv[3]),len(P));J=json.load(open('tune.json')) if os.path.exists('tune.json') else {};D=[]
     for i in range(n):
         k=(d0+datetime.timedelta(i)).isoformat();D.append(k);open(O+k+'.js','w').write(entry(P[i],ORDER[i%len(ORDER)],J.get(k,(2,225,8,1))));print(k,ORDER[i%len(ORDER)],P[i]['near'],P[i]['kind'],'south' if P[i]['south'] else 'north')
-    open(O+'days.js','w').write('window.DAYS='+json.dumps(dict(first=D[0],maps=D))+';\n')
+    open(O+'days.js','w').write('window.DAYS='+json.dumps(dict(first=D[0],maps=D,preview=True))+';\n')

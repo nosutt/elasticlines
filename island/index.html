@@ -1067,7 +1067,7 @@ function lasso(P,x,y){let L=0;for(let i=1;i<P.length;i++)L+=hyp(P[i][0]-P[i-1][0
   if(node<0){let e=nearEdge(x,y,px(11),isX);e=e&&onLand(x,y)!==1?e.e:-1;if(e<0&&onLand(x,y)>1){let m=1e9;for(const k of crossings){const d=hyp(NX[eb[k]]-x,NY[eb[k]]-y);if(d<m){m=d;e=k}}}if(e>=0){kind='crossing';node=eb[e];X=NX[node];Y=NY[node];name='the '+en[e]}}
   /* beside something they can take means take it. The closest one wins */
   if(node<0){b=Math.max(px(46),REACH*.8);const near=(d,k,n,q)=>{if(n>=0&&d<b){b=d;kind=k;node=n;X=NX[n];Y=NY[n];name=q}};for(const v of craft)if(v.st!=='sink')near(Math.min(hyp(NX[v.pick.node]-x,NY[v.pick.node]-y),hyp(v.A[0]-x,v.A[1]-y)),'pier',v.pick.node,v.kind==='boat'?'the ferry':'the helicopter');
- 'station',q.node,'the station');
+   for(const q of stations)if(q.L.some(k=>k.on)&&!(evac&&shutSt(q)))near(hyp(q.x-x,q.y-y),'station',q.node,'the station');
    for(const e of crossings)if(isExit[eb[e]]&&!isH(e)&&!wet[e]&&!(shut[e]&1))near(hyp(NX[ea[e]]-x,NY[ea[e]]-y)*1.5,'crossing',eb[e],'the '+en[e])}
   if(node<0){if(!onLand(x,y))[X,Y]=nearCoast(0,x,y);node=nearNode(X,Y,i=>adj[i].some(e=>!wet[e]))}const n=sendGroup(active,kind,node,X,Y);dirty=true;say(`${(n*K.each).toLocaleString('en-US')} people are going to ${name}.`,4)}
 function relay(){if(DNOW.fence)DNOW.fence();redo=true;shut.fill(0);gateOf.clear();for(const f of fences){if(f.type==='gate')gateOf.set(f.e,f);else shut[f.e]|=FK[f.type]}for(const p of people)if(p.st==='mill')p.w=0;dirty=true}

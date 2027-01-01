@@ -24,4 +24,5 @@ R("for(let i=0;i<GW*GH;i++){const t=evT-doom[i];if(t<-1.5||t>24)continue;","for(
 R("if(evac)drawDoom();","if(evac||BLAZE)drawDoom();")
 R("  const u=use(pDoom);gl.uniform1i(u.D,2);","  if(BLAZE&&!BLAZE.lit){BLAZE.lit=1;for(const c of BLAZE){const[x,y]=cxy(c);doom[c]=-9-14*hsh(c,4)*hsh(c,5)}gl.activeTexture(gl.TEXTURE2);gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,GW,GH,0,gl.RED,gl.FLOAT,doom);gl.activeTexture(gl.TEXTURE0)}\n  const u=use(pDoom);gl.uniform1i(u.D,2);")
 R("DI=DINFO[DID];","DI=DINFO[DID];if(LEVEL.block&&DID==='fire'){LEVEL.help=(LEVEL.help||'').replace('The army has closed the strip.','The strip is on fire.');DI.help=DI.help.replace('It can start on any block, and it jumps','It is already burning on the land side. It gets into the city from there, and jumps').replace('Both are different every game.','The wind is different every game.')}")
+R("</style>","/* the daily's name is long, and Safari gave it three lines of room */\n#ui #pick{height:44px;max-height:44px;align-self:end;white-space:nowrap;overflow:hidden}\n</style>",s.count("</style>")) if s.count("</style>")==1 else 1/0
 open(F,'w').write(s);print('wall')

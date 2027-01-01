@@ -99,8 +99,8 @@ def hop(p,g):
         if not new:raise Exception('an island with no way on')
         got.append((q,mine));out+=new
     return got,out
-def export(r,p,g,tilt):
-    home,D,S=p['home'],p['D'],p['safe'];got,more=hop(p,g);isle=[q for q,_ in got];S=[q for q in S if not any(q is z for z in isle)];city=unary_union([home]+isle);over=[u for _,m in got for u in m];rng=random.Random(9);c=home.centroid;d=(-math.sin(tilt),math.cos(tilt));n=(d[1],-d[0]);L=[]
+def export(r,p,g,tilt,twin=None):
+    home,D,S=p['home'],p['D'],p['safe'];got,more=twin['got'] if twin else hop(p,g);isle=[q for q,_ in got];S=[q for q in S if not any(q is z for z in isle)];city=unary_union([home]+isle);over=[u for _,m in got for u in m];rng=random.Random(9);c=home.centroid;d=(-math.sin(tilt),math.cos(tilt));n=(d[1],-d[0]);L=[]
     for k in range(-14,15):
         u=k*8.1+rng.uniform(-.6,.6);L.append(LineString([(c.x+n[0]*u+d[0]*v+.5*math.sin(v*.06+k),c.y+n[1]*u+d[1]*v) for v in np.arange(-120,121,3)]));v=k*7.0+rng.uniform(-.6,.6);L.append(LineString([(c.x+d[0]*v+n[0]*q,c.y+d[1]*v+n[1]*q) for q in(-110,110)]))
     ST={f'S{i}':(round(q.x,2),round(q.y,2)) for i,q,_ in g['ST']};use={};LN=[];keep=set(i for l in g['lines'] for i in l['s']);ST={k:v for k,v in ST.items() if int(k[1:]) in keep}
@@ -120,7 +120,7 @@ def export(r,p,g,tilt):
     maps.LAND=LAND;LK=[('Island Bridge'if i==0 else 'Little Bridge',tuple(u['l'].coords[0]),tuple(u['l'].coords[1])) for i,u in enumerate(over)];IS=[(home,L)]
     for q in isle:
         w=random.Random(3);z=q.minimum_rotated_rectangle;e=np.array(z.exterior.coords);v=e[1]-e[0] if np.linalg.norm(e[1]-e[0])>np.linalg.norm(e[2]-e[1]) else e[2]-e[1];v=v/np.linalg.norm(v);n2=np.array([-v[1],v[0]]);c0=np.array(q.centroid.coords[0]);IS.append((q,[LineString([c0+v*(k*7.4+w.uniform(-.5,.5))+n2*t for t in(-90,90)]) for k in range(-9,10)]+[LineString([c0+n2*(k*7.2+w.uniform(-.5,.5))+v*t for t in(-90,90)]) for k in range(-9,10)]))
-    M=maps.dmake('x',IS,None and 0 or Polygon([(900,900),(901,900),(901,901)]),Polygon([(900,900),(901,900),(901,901)]),cr,LK,ST,LN,[('hospital',spot(.45)),('school',spot(.25)),('church',spot(.7)),('school',spot(.85))],[spot(.1),spot(.58)],seed=5)
+    M=maps.dmake('x',IS,None and 0 or Polygon([(900,900),(901,900),(901,901)]),Polygon([(900,900),(901,900),(901,901)]),cr,LK,ST,LN,[('hospital',spot(.45)),('school',spot(.25)),('church',spot(.7)),('school',spot(.85))]+(twin['kinds'] if twin else []),[spot(.1),spot(.58)]+(twin['parks'] if twin else []),seed=5)
     M['shore']=rim(tot.simplify(.08));M['land']=[dict(l,p=np.round(l['p'],2).tolist()) for l in M['land']]
     if len(M['blocks'])<26:raise Exception('few blocks')
     craft=[['boat',[round(x,1) for x in f['l'].coords[0]],[round(x,1) for x in f['l'].coords[1]],round(.13+.37*i%1,2)] for i,f in enumerate(g['ferries'])]+[['heli',[round(c['q'].x,1),round(c['q'].y,1)],[round(c['n'].x,1),round(c['n'].y,1)],.4+.3*i] for i,c in enumerate(g['choppers'])]

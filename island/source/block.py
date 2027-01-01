@@ -155,7 +155,7 @@ if __name__=='__main__':
     from isl import days
     F=dict(pickle.load(open('fourteen.pkl','rb')))
     for k,d,m in days():
-        p=prepare(F[k])
+        p=pickle.load(open('twin_p.pkl','rb')) if k=='2026-12-31' else prepare(F[k])
         if p['D'].is_empty:continue
         f=pick(d['d'],k);L=d['level'];L['block']=dict(kind={None:'fire',roadblock:'army',mountains:'mountains'}[f],neck=neck(p['home'],p['D'],p['tot']))
         if f:C,bb,n=f(p['home'],p['D'],p['tot'],p['south'],3,**({'hue':'cold'} if f is mountains and abs(d['lat'])>48 else {}));L['block'].update(save(C,bb,k+'-block.webp'))

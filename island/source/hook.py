@@ -25,7 +25,9 @@ neck=home.intersection(box(-70,-160,170,66)).buffer(1.5);home=big(soft(unary_uni
 # made wider than life, the way Mini Motorways would, so streets and crowds fit. The strip it hangs from runs on off the top
 home=shapely.affinity.affine_transform(home,[1.42,0,0,1,50-50*1.42,0]);home=big(unary_union([home,Polygon([(44,22),(56,26),(58,4),(68,-40),(80,-130),(68,-130),(56,-40),(47,4)])]));home=maps.even(big(soft(home,1)),1.6)
 main=big(soft(land.difference(cutter).buffer(1),1).difference(home.buffer(5.5)).intersection(box(0,-130,170,232)));main=maps.even(main,2.1)
-city=big(home.intersection(box(-70,40,170,232)))
+# north at the top, the way every map is drawn
+turn=lambda g:shapely.affinity.rotate(g,180,origin=(50,100));home,main=turn(home),turn(main)
+city=big(home.intersection(box(-70,-30,170,160)))
 def streets():
     rng=random.Random(8);o=[];c=city.centroid;a=.13;d=(-math.sin(a),math.cos(a));n=(d[1],-d[0])
     for k in range(-5,6):u=k*7.9+2.2+rng.uniform(-.4,.4);o.append(LineString([(c.x+n[0]*u+d[0]*v+.5*math.sin(v*.06+k),c.y+n[1]*u+d[1]*v) for v in np.arange(-90,91,3)]))
@@ -34,15 +36,17 @@ def streets():
 m=src[src.index('def make('):src.index('RED,BLU')]
 def R(a,b):
     global m;assert m.count(a)==1,a;m=m.replace(a,b)
-R("D=dict(land=[pl(isles[0][0],1),pl(west),pl(east)]","D=dict(land=[pl(HOME,1),pl(east),pl(west)]");R("an invented island","real land, our own streets");maps.HOME=home;exec(m,maps.__dict__)
+R("D=dict(land=[pl(isles[0][0],1),pl(west),pl(east)]","D=dict(land=[pl(HOME,1),pl(west),pl(east)]");R("an invented island","real land, our own streets");maps.HOME=home;m=m.replace(";assert (west if b[0]<50 else east).contains(Point(b)),n","");exec(m,maps.__dict__)
 def mid(y):  # the middle of the hook at this height
     q=city.intersection(LineString([(-70,y),(170,y)]));q=max(getattr(q,'geoms',[q]),key=lambda g:g.length);return(round((q.bounds[0]+q.bounds[2])/2,2),y)
 def build():
-    Y=[72,90,108,128,149];ST={f'S{i}':mid(y) for i,y in enumerate(Y)}
-    LN=[('Red',maps.RED,[('S4',0),('S3',0),('S2',0),('S1',0),('S0',0),(mid(66)[0]+9,62),(78,54),(100,50),(134,48)])]
-    sh=main.exterior;B=sh.interpolate(sh.project(Point(mid(54))));v=np.array([B.x,B.y])-np.array(mid(54));v/=np.linalg.norm(v);b=(B.x+v[0]*5,B.y+v[1]*5)
+    Y=[128,110,92,72,51];ST={f'S{i}':mid(y) for i,y in enumerate(Y)}
+    LN=[('Red',maps.RED,[('S4',0),('S3',0),('S2',0),('S1',0),('S0',0),(mid(134)[0]-9,138),(22,146),(0,150),(-40,152)])]
+    sh=main.exterior;cr=[]
+    for nm,y in(('Highlands Bridge',147),('Bay Bridge',116)):
+        a=mid(y);B=sh.interpolate(sh.project(Point(a)));v=np.array([B.x,B.y])-np.array(a);v/=np.linalg.norm(v);cr.append((nm,3,a,(B.x+v[0]*5,B.y+v[1]*5)))
     far=Polygon([(-330,380),(-300,380),(-300,410),(-330,410)])
-    maps.make('sandyhook',[(city,streets())],far,main,[('Highlands Bridge',3,mid(54),b)],[],ST,LN,[('hospital',mid(100)),('school',mid(80)),('church',mid(138)),('school',mid(118))],[mid(158),mid(64)],seed=6)
+    maps.make('sandyhook',[(city,streets())],main,far,cr,[],ST,LN,[('hospital',mid(100)),('school',mid(120)),('church',mid(62)),('school',mid(82))],[mid(42),mid(136)],seed=6)
     return ST
 if __name__=='__main__':
     import cairocffi as cairo
